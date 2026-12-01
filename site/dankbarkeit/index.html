@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dankbarkeit</title>
+<meta name="theme-color" content="#e9e7e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121113" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dankbarkeit">
+<script src="https://tools-hub-topaz-zeta.vercel.app/apps.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Design wie Family OS / Familienkasse: hellgrau, fast weiße Karten, Limette, flach. */
+:root{--bg:#e9e7e8;--paper:#fafafa;--ink:#0e0e10;--muted:#5f5b60;--line:#dcd8db;--soft:#efedee;--lime:#dbfb5f;--a:#3b97e3;--n:#e2559f;--warn:#c8333a;--display:"Outfit","Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme: dark){:root{--bg:#121113;--paper:#1d1c1f;--ink:#f4f3f4;--muted:#a8a4a9;--line:#343136;--soft:#2a282c;--a:#72b9f2;--n:#f17cbc;--warn:#f2857f}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Outfit",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.hl{display:flex;align-items:center;gap:12px;min-width:0}
+.label{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:800;letter-spacing:-.035em;font-size:clamp(30px,6vw,44px);line-height:1;margin:2px 0 0}
+h1 .b{background:var(--lime);color:#0e0e10;border-radius:12px;padding:0 8px;margin-left:-2px}
+h2{font-family:var(--display);font-weight:800;letter-spacing:-.02em;font-size:22px;margin:0}
+.back{color:var(--muted);text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;background:var(--paper)}
+.back:hover{color:var(--ink)}
+.card{background:var(--paper);border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:14px;margin-bottom:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.days{display:inline-flex;background:var(--soft);border-radius:99px;padding:4px}
+.days button{border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:99px;cursor:pointer;font-weight:700;font-size:14px}
+.days button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.items{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;gap:12px;align-items:flex-start}
+.n{flex:0 0 34px;height:34px;border-radius:99px;background:var(--lime);color:#0e0e10;display:grid;place-items:center;font-weight:800;margin-top:7px}
+textarea{flex:1;resize:none;min-height:52px;border:1.5px solid var(--line);border-radius:18px;background:var(--bg);padding:12px 14px;font-size:16px;line-height:1.4}
+textarea:focus{outline:2px solid var(--a);outline-offset:1px;border-color:transparent}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{border:0;border-radius:99px;padding:12px 22px;background:var(--lime);color:#0e0e10;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.status{font-size:14px;color:var(--muted)}
+.status.ok{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--paper);border-radius:22px;padding:16px}
+.stat b{display:block;font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+.week{display:flex;gap:6px;margin-top:8px}
+.week i{width:14px;height:14px;border-radius:99px;background:var(--line)}
+.week i.on{background:var(--lime);box-shadow:inset 0 0 0 1.5px rgba(14,14,16,.25)}
+.week i.today{outline:2px solid var(--ink);outline-offset:1px}
+.memory{background:var(--ink);color:var(--bg)}
+.memory .label{color:inherit;opacity:.7}
+.memory ul{margin:0;padding-left:20px}
+.search{width:100%;border:1.5px solid var(--line);border-radius:99px;background:var(--bg);padding:10px 16px;font-size:16px}
+.month{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.02em;margin:10px 4px 2px;color:var(--muted);text-transform:uppercase}
+.entry{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-top:1px solid var(--line)}
+.entry:first-of-type{border-top:0}
+.entry ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:2px}
+.entry .row{gap:6px}
+.edit{border:0;background:none;color:var(--a);font-weight:700;font-size:13px;cursor:pointer;padding:4px}
+mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
+.empty{color:var(--muted);text-align:center;padding:16px}
+.login{max-width:420px;margin:12vh auto 0;background:var(--paper);border-radius:28px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.login form{display:flex;gap:8px;flex-wrap:wrap}
+.login input{flex:1 1 200px;min-width:0;padding:11px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg)}
+.foot{text-align:center;font-size:13px;color:var(--muted);margin-top:24px}
+.foot a{color:inherit}
+@media (max-width:420px){.stat b{font-size:24px}.card{padding:18px}}
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <h1><span class="b">Dank</span>barkeit</h1>
+  <h2 id="ltitle">Anmelden</h2>
+  <p class="muted" id="ltext">Mit deiner E-Mail-Adresse – gleicher Zugang wie bei Family OS und der Familienkasse. Du bekommst einen Link, ein Klick darauf meldet dich an.</p>
+  <form id="lform"><input type="email" id="lmail" placeholder="name@beispiel.de" autocomplete="email" required aria-label="E-Mail"><button class="btn" type="submit">Link schicken</button></form>
+</div>
+
+<div class="wrap" id="wrap" hidden>
+  <header>
+    <div class="hl"><app-switcher></app-switcher><div><div class="label" id="today"></div><h1><span class="b">Dank</span>barkeit</h1></div></div>
+    <a class="back" href="/">Family OS</a>
+  </header>
+
+  <section class="card" aria-labelledby="qTitle">
+    <div class="row"><h2 id="qTitle">Wofür bist du heute dankbar?</h2>
+      <div class="days" role="group" aria-label="Tag"><button type="button" data-day="0" aria-pressed="true">Heute</button><button type="button" data-day="1" aria-pressed="false">Gestern</button></div></div>
+    <p class="muted" id="hint" style="margin:0">Drei Dinge. Groß oder ganz klein – Hauptsache ehrlich.</p>
+    <div class="items" id="items"></div>
+    <div class="actions"><button class="btn" id="save" type="button">Festhalten</button><span class="status" id="status" role="status"></span></div>
+  </section>
+
+  <div class="stats" id="stats"></div>
+  <div id="memory"></div>
+
+  <section class="card" aria-labelledby="hTitle">
+    <div class="row"><h2 id="hTitle">Deine Einträge</h2><span class="muted" id="count"></span></div>
+    <input class="search" id="q" type="search" placeholder="In deinen Einträgen suchen …" aria-label="In den Einträgen suchen">
+    <div id="history"></div>
+  </section>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+(() => {
+  const URL_ = 'https://zcknqcedrxfromgdxhrd.supabase.co';
+  const KEY = 'sb_publishable_JLyqVCm1dKrbPMB57J2USg_aRWSRnmI'; // öffentlich, Row Level Security schützt die Daten
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const dateDe = (s) => { const d = new Date(s + 'T12:00:00'); return `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`; };
+  const PH = ['Ein Mensch, der heute da war …', 'Ein Moment, der gut getan hat …', 'Etwas ganz Kleines …'];
+
+  let sb, user, entries = [], day = 0, dirty = false;
+  const today = () => iso(new Date());
+  const target = () => addDays(today(), -day);
+  const entryOn = (d) => entries.find((e) => e.on_date === d);
+
+  function renderForm() {
+    const e = entryOn(target()), it = e?.items || [];
+    $('qTitle').textContent = day ? 'Wofür warst du gestern dankbar?' : 'Wofür bist du heute dankbar?';
+    $('items').innerHTML = [0, 1, 2].map((i) => `<label class="item"><span class="n" aria-hidden="true">${i + 1}</span>
+      <textarea rows="2" maxlength="280" data-i="${i}" placeholder="${PH[i]}" aria-label="Dankbarkeit ${i + 1}">${esc(it[i] || '')}</textarea></label>`).join('');
+    document.querySelectorAll('.days button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.day === day)));
+    $('save').textContent = e ? 'Aktualisieren' : 'Festhalten';
+    $('status').className = 'status' + (e ? ' ok' : '');
+    $('status').textContent = e ? `Festgehalten ✓ ${dateDe(e.on_date)}` : '';
+    dirty = false;
+  }
+
+  function streak() {
+    const set = new Set(entries.filter((e) => e.items?.length).map((e) => e.on_date));
+    let d = set.has(today()) ? today() : addDays(today(), -1), n = 0;
+    while (set.has(d)) { n++; d = addDays(d, -1); }
+    return n;
+  }
+  function renderStats() {
+    const set = new Set(entries.filter((e) => e.items?.length).map((e) => e.on_date));
+    const t = new Date(today() + 'T12:00:00'), mon = addDays(today(), -((t.getDay() + 6) % 7));
+    const week = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
+    const inWeek = week.filter((d) => set.has(d)).length;
+    const things = entries.reduce((a, e) => a + (e.items?.length || 0), 0);
+    $('stats').innerHTML = `<div class="stat"><b>${inWeek}</b><span>Tage diese Woche</span><div class="week" aria-hidden="true">${week.map((d) => `<i class="${set.has(d) ? 'on' : ''} ${d === today() ? 'today' : ''}"></i>`).join('')}</div></div>
+      <div class="stat"><b>${streak()}</b><span>${streak() === 1 ? 'Tag' : 'Tage'} am Stück</span></div>
+      <div class="stat"><b>${things}</b><span>Dinge festgehalten</span></div>`;
+    // Erinnerung: ein älterer Eintrag (mind. 7 Tage alt), jeden Tag ein anderer
+    const old = entries.filter((e) => e.items?.length && e.on_date <= addDays(today(), -7));
+    if (!old.length) { $('memory').innerHTML = ''; return; }
+    const pick = old[(+today().replaceAll('-', '')) % old.length];
+    $('memory').innerHTML = `<section class="card memory"><span class="label">Erinnerung · ${esc(dateDe(pick.on_date))}</span>
+      <ul>${pick.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>`;
+  }
+
+  function renderHistory() {
+    const q = $('q').value.trim().toLowerCase();
+    const list = entries.filter((e) => e.items?.length && (!q || e.items.some((t) => t.toLowerCase().includes(q))));
+    const hi = (t) => { const s = esc(t); if (!q) return s; const i = t.toLowerCase().indexOf(q); return i < 0 ? s : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length)); };
+    $('count').textContent = `${entries.filter((e) => e.items?.length).length} Tage`;
+    if (!list.length) { $('history').innerHTML = `<p class="empty">${q ? 'Nichts gefunden.' : 'Noch keine Einträge – fang heute an.'}</p>`; return; }
+    let html = '', mon = '';
+    for (const e of list) {
+      const d = new Date(e.on_date + 'T12:00:00'), m = `${MON[d.getMonth()]} ${d.getFullYear()}`;
+      if (m !== mon) { html += `<div class="month">${m}</div>`; mon = m; }
+      const editable = e.on_date === today() || e.on_date === addDays(today(), -1);
+      html += `<div class="entry"><div class="row"><span class="label">${esc(dateDe(e.on_date))}</span>${editable ? `<button class="edit" type="button" data-edit="${e.on_date === today() ? 0 : 1}">Bearbeiten</button>` : ''}</div>
+        <ul>${e.items.map((t) => `<li>${hi(t)}</li>`).join('')}</ul></div>`;
+    }
+    $('history').innerHTML = html;
+  }
+  const renderAll = () => { renderForm(); renderStats(); renderHistory(); };
+
+  async function load() {
+    const { data, error } = await sb.from('gratitude').select('on_date, items, updated_at').order('on_date', { ascending: false });
+    if (error) { $('status').textContent = 'Laden hat nicht geklappt: ' + error.message; return; }
+    entries = data || [];
+    renderAll();
+  }
+
+  async function save() {
+    const items = [...document.querySelectorAll('#items textarea')].map((t) => t.value.trim()).filter(Boolean);
+    if (!items.length) { $('status').className = 'status'; $('status').textContent = 'Schreib mindestens eine Sache auf – ein Wort reicht.'; return; }
+    $('save').disabled = true; $('status').textContent = 'Speichert …';
+    const { error } = await sb.from('gratitude').upsert({ user_id: user.id, on_date: target(), items, updated_at: new Date().toISOString() }, { onConflict: 'user_id,on_date' });
+    $('save').disabled = false;
+    if (error) { $('status').className = 'status'; $('status').textContent = 'Speichern hat nicht geklappt: ' + error.message; return; }
+    await load();
+    $('status').textContent = `Danke. ${items.length} ${items.length === 1 ? 'Ding' : 'Dinge'} festgehalten ✓`;
+  }
+
+  // ------------------------------------------------ Ereignisse
+  document.addEventListener('click', (ev) => {
+    const d = ev.target.closest('[data-day]');
+    if (d) { if (dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return; day = +d.dataset.day; renderForm(); return; }
+    const e = ev.target.closest('[data-edit]');
+    if (e) { day = +e.dataset.edit; renderForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('items').querySelector('textarea')?.focus(); }
+  });
+  document.addEventListener('input', (ev) => { if (ev.target.matches('#items textarea')) { dirty = true; $('status').className = 'status'; $('status').textContent = ''; } if (ev.target.id === 'q') renderHistory(); });
+  $('save').addEventListener('click', save);
+  window.addEventListener('beforeunload', (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+
+  // ------------------------------------------------ Anmeldung (gleicher Zugang wie Family OS)
+  function showLogin(title, text) { $('wrap').hidden = true; $('login').hidden = false; if (title) $('ltitle').textContent = title; if (text) $('ltext').textContent = text; }
+  $('lform').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const email = $('lmail').value.trim();
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    $('ltext').textContent = error ? 'Das hat nicht geklappt: ' + error.message : `Link ist unterwegs an ${email}. Mail auf diesem Gerät öffnen und den Link antippen.`;
+  });
+  async function enter(session) {
+    user = session.user;
+    const member = await sb.rpc('fk_is_member');
+    if (member.error || !member.data) { showLogin('Nicht freigeschaltet', 'Diese E-Mail-Adresse ist nicht freigeschaltet (gleiche Freigabe wie Family OS).'); return; }
+    const d = new Date();
+    $('today').textContent = `${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
+    $('login').hidden = true; $('wrap').hidden = false;
+    const out = document.createElement('a'); out.href = '#'; out.textContent = 'Abmelden';
+    out.addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
+    $('foot').append(`Angemeldet als ${user.email} · Nur du siehst deine Einträge · `, out);
+    await load();
+  }
+  async function start() {
+    try {
+      await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+    } catch { showLogin('Keine Verbindung', 'Die Verbindung konnte nicht aufgebaut werden. Bitte neu laden.'); return; }
+    sb = window.supabase.createClient(URL_, KEY);
+    let entered = false;
+    const go = (session) => { if (!entered && session) { entered = true; enter(session); } };
+    sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN') go(session); });
+    const { data } = await sb.auth.getSession();
+    if (data.session) go(data.session); else showLogin();
+  }
+  start();
+})();
+</script>
+</body>
+</html>

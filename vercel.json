@@ -29,6 +29,11 @@
   ],
   "redirects": [
     {
+      "source": "/dankbarkeit",
+      "destination": "/dankbarkeit/",
+      "permanent": true
+    },
+    {
       "source": "/kasse",
       "destination": "/kasse/",
       "permanent": true

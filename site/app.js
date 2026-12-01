@@ -203,9 +203,11 @@ function vCenter() {
 function renderNav() {
   const nav = document.getElementById("fnav"); if (!nav) return;
   const here = route()[0] || "";
-  const items = [["", "☀️", lang === "de" ? "Center" : "Center"], ...["week", ...ORBIT].map(id => [id, DOM[id].icon, tx(DOM[id].short)])];
+  const items = [["", "☀️", lang === "de" ? "Center" : "Center"], ...["week", ...ORBIT].map(id => [id, DOM[id].icon, tx(DOM[id].short)]),
+    ["gratitude", "🙏", lang === "de" ? "Dankbar" : "Gratitude"]];
+  const EXT = {money: "/kasse/", gratitude: "/dankbarkeit/"}; // eigene Seiten außerhalb der Hash-Navigation
   nav.innerHTML = `<div class="fbrand"><span class="label">${lang === "de" ? "Unsere Familie" : "Our family"}</span><b><span class="hl">Family</span> OS</b></div>
-    <div class="flinks">${items.map(([id, icon, name]) => `<a href="${id === "money" ? "/kasse/" : "#/" + id}" ${id === "money" ? "" : `data-nav="#/${id}"`} class="${id === here ? "on" : ""}"><span class="fi">${icon}</span><span class="fn">${name}</span></a>`).join("")}</div>`;
+    <div class="flinks">${items.map(([id, icon, name]) => `<a href="${EXT[id] || "#/" + id}" ${EXT[id] ? "" : `data-nav="#/${id}"`} class="${id === here ? "on" : ""}"><span class="fi">${icon}</span><span class="fn">${name}</span></a>`).join("")}</div>`;
   nav.querySelectorAll("[data-nav]").forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.nav); });
 }
 const hero = (icon, c, name, sub, letter) => `<div class="hero" style="--c:${c}"><span class="ic"${letter ? ' style="font-family:var(--display);font-weight:800"' : ""}>${icon}</span><div><h1>${name}</h1><p>${sub}</p></div></div>`;
