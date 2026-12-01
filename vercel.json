@@ -29,6 +29,11 @@
   ],
   "redirects": [
     {
+      "source": "/meditation",
+      "destination": "/meditation/",
+      "permanent": true
+    },
+    {
       "source": "/dankbarkeit",
       "destination": "/dankbarkeit/",
       "permanent": true

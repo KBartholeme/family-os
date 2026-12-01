@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meditation</title>
+<meta name="theme-color" content="#e9e7e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121113" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meditation">
+<script src="https://tools-hub-topaz-zeta.vercel.app/apps.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Design wie Family OS / Dankbarkeit: hellgrau, fast weiße Karten, Limette. Beim Sitzen: ruhige dunkle Vollbildansicht. */
+:root{--bg:#e9e7e8;--paper:#fafafa;--ink:#0e0e10;--muted:#5f5b60;--line:#dcd8db;--soft:#efedee;--lime:#dbfb5f;--a:#3b97e3;--display:"Outfit","Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme: dark){:root{--bg:#121113;--paper:#1d1c1f;--ink:#f4f3f4;--muted:#a8a4a9;--line:#343136;--soft:#2a282c;--a:#72b9f2}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Outfit",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body.sitting{overflow:hidden}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.hl{display:flex;align-items:center;gap:12px;min-width:0}
+.label{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:800;letter-spacing:-.035em;font-size:clamp(30px,6vw,44px);line-height:1;margin:2px 0 0}
+h1 .b{background:var(--lime);color:#0e0e10;border-radius:12px;padding:0 8px;margin-left:-2px}
+h2{font-family:var(--display);font-weight:800;letter-spacing:-.02em;font-size:22px;margin:0}
+.back{color:var(--muted);text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;background:var(--paper)}
+.card{background:var(--paper);border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:16px;margin-bottom:18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+/* Start-Karte: dunkel, mit atmendem Kreis */
+.start{background:#0e0e10;color:#f4f3f4;align-items:center;text-align:center;padding:26px 20px}
+.start .label{color:rgba(255,255,255,.55)}
+.mini{width:120px;height:120px;position:relative;display:grid;place-items:center}
+.mini i{position:absolute;border-radius:50%;background:rgba(219,251,95,.1)}
+.mini i:nth-child(1){inset:0}.mini i:nth-child(2){inset:16%;background:rgba(219,251,95,.16)}.mini i:nth-child(3){inset:30%;background:#dbfb5f;box-shadow:0 0 40px 4px rgba(219,251,95,.25)}
+.mini{animation:breathe 10s cubic-bezier(.45,0,.4,1) infinite}
+@keyframes breathe{0%,100%{transform:scale(.78)}40%{transform:scale(1)}}
+.pills{display:flex;gap:6px;justify-content:center}
+.pill{flex:none;width:46px;height:46px;border-radius:999px;border:1.5px solid rgba(255,255,255,.16);background:transparent;color:#f4f3f4;font-weight:700;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;cursor:pointer}
+.pill small{font-size:9px;font-weight:500;opacity:.6;margin-top:2px}
+.pill[aria-pressed="true"]{background:rgba(219,251,95,.14);border-color:rgba(219,251,95,.9);color:#dbfb5f}
+.modes{display:inline-flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.07)}
+.mode{border:0;background:transparent;color:rgba(255,255,255,.65);padding:8px 16px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer}
+.mode[aria-pressed="true"]{background:rgba(255,255,255,.14);color:#fff}
+.hint{font-size:14px;color:rgba(255,255,255,.55);margin:0;min-height:1.4em}
+.go{border:0;border-radius:999px;background:#dbfb5f;color:#0e0e10;font-weight:800;font-size:17px;padding:16px 48px;cursor:pointer}
+.go.sm{padding:14px 30px}
+.soft{border:1.5px solid rgba(255,255,255,.18);border-radius:999px;background:transparent;color:rgba(255,255,255,.8);font-weight:600;padding:13px 24px;cursor:pointer;text-decoration:none;display:inline-block}
+.status{font-size:14px;color:var(--muted);text-align:center}
+/* Statistik */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--paper);border-radius:22px;padding:16px}
+.stat b{display:block;font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+.week{display:flex;gap:6px;margin-top:8px}
+.week i{width:14px;height:14px;border-radius:99px;background:var(--line)}
+.week i.on{background:var(--lime);box-shadow:inset 0 0 0 1.5px rgba(14,14,16,.25)}
+.week i.today{outline:2px solid var(--ink);outline-offset:1px}
+/* Nachtragen */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+/* Verlauf */
+.month{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.02em;margin:10px 4px 2px;color:var(--muted);text-transform:uppercase}
+.entry{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.month+.entry{border-top:0}
+.entry .d{flex:0 0 74px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.entry .m{flex:1;display:flex;flex-wrap:wrap;gap:6px}
+.tag{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:99px;padding:4px 10px;font-size:14px;font-weight:600}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:inset 0 0 0 1px rgba(14,14,16,.3)}
+.tag button{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 0 0 2px;font-size:13px}
+.entry .sum{font-weight:800;font-family:var(--display)}
+.empty{color:var(--muted);text-align:center;padding:16px}
+.login{max-width:420px;margin:12vh auto 0;background:var(--paper);border-radius:28px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.login form{display:flex;gap:8px;flex-wrap:wrap}
+.login input{flex:1 1 200px;min-width:0;padding:11px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg)}
+.btn{border:0;border-radius:99px;padding:12px 22px;background:var(--lime);color:#0e0e10;font-weight:800;cursor:pointer}
+.foot{text-align:center;font-size:13px;color:var(--muted);margin-top:24px}
+.foot a{color:inherit}
+/* ---------- Vollbild beim Sitzen ---------- */
+.zen{--la:219,251,95;position:fixed;inset:0;z-index:50;background:#0e0e10;color:#f4f3f4;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:18px;text-align:center;
+  padding:calc(26px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom))}
+.zen .label{color:rgba(255,255,255,.5)}
+.zen-head{display:flex;flex-direction:column;gap:6px;transition:opacity .8s}
+.zen-head h2{font-size:26px}
+.zen-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:40px;height:40px;border-radius:999px;border:0;background:rgba(255,255,255,.07);color:rgba(255,255,255,.7);cursor:pointer;transition:opacity .6s}
+.zen-stage{position:relative;width:min(78vw,340px);aspect-ratio:1;display:grid;place-items:center;border:0;background:none;padding:0;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
+.zen-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.zen-ring circle{fill:none;stroke-width:2}
+.zen-ring .trk{stroke:rgba(255,255,255,.08)}
+.zen-ring .prg{stroke:rgba(var(--la),.85);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.zen-orb{position:absolute;inset:9%;display:grid;place-items:center;transform:scale(.82);transition:transform 4s cubic-bezier(.45,0,.4,1)}
+.zen-orb i{position:absolute;border-radius:50%}
+.zen-orb i:nth-child(1){inset:0;background:rgba(var(--la),.07)}
+.zen-orb i:nth-child(2){inset:14%;background:rgba(var(--la),.12)}
+.zen-orb i:nth-child(3){inset:25%;background:rgba(var(--la),.92);box-shadow:0 0 60px 6px rgba(var(--la),.28)}
+.zen-orb[data-b="in"]{transform:scale(1)}
+.zen-orb[data-b="out"]{transform:scale(.62)}
+.zen-time{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1;font-size:28px;font-weight:700;letter-spacing:-.02em;color:#0e0e10;transition:opacity .6s;font-variant-numeric:tabular-nums}
+.zen-time small{font-size:11px;font-weight:600;opacity:.7;margin-top:3px}
+.zen-cue{min-height:3em;max-width:22rem;font-size:18px;line-height:1.5;color:rgba(255,255,255,.82);transition:opacity .45s;margin:0}
+.zen-cue.fade{opacity:0}
+.zen-acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-height:54px;align-items:center}
+.zen[data-state="sit"] .zen-head,.zen[data-state="sit"] .zen-x{opacity:0;pointer-events:none}
+.zen[data-state="sit"] .zen-time{opacity:0}
+.zen[data-state="sit"][data-peek="true"] .zen-time{opacity:1}
+.zen[data-state="sit"] .zen-acts{opacity:.55;transition:opacity .8s}
+.zen[data-state="done"] .zen-x{opacity:0;pointer-events:none}
+.zen button:focus-visible,.start button:focus-visible{outline:2px solid rgba(219,251,95,.9);outline-offset:3px}
+@media (prefers-reduced-motion: reduce){.mini{animation:none}.zen-orb,.zen-ring .prg,.zen-cue{transition:none!important}.zen-orb[data-b]{transform:scale(.8)}}
+@media (max-width:420px){.stat b{font-size:24px}.card{padding:18px}}
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <h1><span class="b">Meditation</span></h1>
+  <h2 id="ltitle">Anmelden</h2>
+  <p class="muted" id="ltext">Mit deiner E-Mail-Adresse – gleicher Zugang wie bei Family OS. Du bekommst einen Link, ein Klick darauf meldet dich an.</p>
+  <form id="lform"><input type="email" id="lmail" placeholder="name@beispiel.de" autocomplete="email" required aria-label="E-Mail"><button class="btn" type="submit">Link schicken</button></form>
+</div>
+
+<div class="wrap" id="wrap" hidden>
+  <header>
+    <div class="hl"><app-switcher></app-switcher><div><div class="label" id="today"></div><h1><span class="b">Meditation</span></h1></div></div>
+    <a class="back" href="/">Family OS</a>
+  </header>
+
+  <section class="card start" aria-labelledby="sTitle">
+    <span class="label" id="sLabel">Jetzt sitzen</span>
+    <h2 id="sTitle">Ein paar Minuten nur für dich</h2>
+    <div class="mini" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="pills" role="group" aria-label="Dauer" id="pills"></div>
+    <div class="modes" role="group" aria-label="Art" id="modes"></div>
+    <p class="hint" id="hint"></p>
+    <button class="go" type="button" id="begin">Beginnen</button>
+  </section>
+  <p class="status" id="status" role="status"></p>
+
+  <div class="stats" id="stats"></div>
+
+  <section class="card" aria-labelledby="mTitle">
+    <div class="row"><h2 id="mTitle">Woanders meditiert?</h2></div>
+    <p class="muted" style="margin:0">Kurs, App, Spaziergang – trag die Minuten für heute einfach nach.</p>
+    <div class="chips" id="manual"></div>
+  </section>
+
+  <section class="card" aria-labelledby="hTitle">
+    <div class="row"><h2 id="hTitle">Deine Zeiten</h2><span class="muted" id="count"></span></div>
+    <div id="history"></div>
+  </section>
+  <div class="foot" id="foot"></div>
+</div>
+
+<div class="zen" id="zen" data-state="setup" hidden tabindex="-1">
+  <button type="button" class="zen-x" id="zx" aria-label="Schließen">✕</button>
+  <div class="zen-head"><span class="label" id="zLabel">Achtsamkeit</span><h2 id="zTitle">Jetzt sitzen</h2></div>
+  <button type="button" class="zen-stage" id="stage" aria-label="Restzeit zeigen">
+    <svg class="zen-ring" viewBox="0 0 300 300" aria-hidden="true"><circle class="trk" cx="150" cy="150" r="138"/><circle class="prg" id="prg" cx="150" cy="150" r="138"/></svg>
+    <span class="zen-orb" id="orb"><i></i><i></i><i></i></span>
+    <span class="zen-time" id="ztime"></span>
+  </button>
+  <p class="zen-cue" id="cue" aria-live="polite"></p>
+  <div class="zen-acts" id="acts"></div>
+</div>
+
+<script>
+(() => {
+  const URL_ = 'https://zcknqcedrxfromgdxhrd.supabase.co';
+  const KEY = 'sb_publishable_JLyqVCm1dKrbPMB57J2USg_aRWSRnmI'; // öffentlich, Row Level Security schützt die Daten
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const dateDe = (s) => { const d = new Date(s + 'T12:00:00'); return `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`; };
+  const today = () => iso(new Date());
+  const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+
+  // Gleiche Arten und Impulse wie in der Fitness-App
+  const MODES = {
+    still: ['Stille', 'Nur der Kreis atmet mit. Keine Worte.'],
+    atem: ['Atem', 'Sanfte Begleitung: ein … aus …'],
+    gefuehrt: ['Geführt', 'Ab und zu ein leiser Impuls zum Zurückkehren.'],
+  };
+  const MODE_SHORT = { still: 'Stille', atem: 'Atem', gefuehrt: 'Geführt' };
+  const SRC_SHORT = { manual: 'nachgetragen', import: 'Fitness-App' };
+  const CUES = [
+    'Spür, wo dein Körper den Boden berührt.',
+    'Wo ist der Atem gerade am deutlichsten?',
+    'Gedanken dürfen da sein. Freundlich zurück zum Atem.',
+    'Lass die Schultern sinken. Lass den Kiefer weich werden.',
+    'Nichts muss gerade anders sein.',
+    'Spür den ganzen Körper, wie er atmet.',
+    'Abgeschweift? Das ist der Moment des Übens. Zurück zum Atem.',
+    'Hören, ohne zu benennen: Geräusche kommen und gehen.',
+  ];
+  const LENS = [3, 5, 10, 15, 20, 30], IN = 4, OUT = 6, R = 138, C = 2 * Math.PI * R;
+  const S = { min: +store.get('med:min', 10) || 10, mode: store.get('med:mode', 'atem'), left: 0, end: 0, running: false, started: false, iv: null, lock: null, phase: '', cueAt: 0, cueI: 0, peek: 0 };
+  if (!MODES[S.mode]) S.mode = 'atem';
+  if (!LENS.includes(S.min)) S.min = 10;
+
+  let sb, user, rows = [];
+
+  // ------------------------------------------------ Klangschale (Web Audio)
+  const BOWL = [[1, 1, 14], [2.76, .42, 9], [5.4, .2, 5.5], [8.93, .09, 3.2], [13.34, .04, 1.8]];
+  let ctx, out;
+  function audio() {
+    ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    if (!out) {
+      const len = ctx.sampleRate * 3.2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+      const rev = ctx.createConvolver(); rev.buffer = ir;
+      const wet = ctx.createGain(); wet.gain.value = .28;
+      const dry = ctx.createGain(); dry.gain.value = .9;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+      lp.connect(dry).connect(ctx.destination); lp.connect(rev).connect(wet).connect(ctx.destination);
+      out = lp;
+    }
+    return ctx;
+  }
+  function gong(strong) {
+    try {
+      const c = audio(), t = c.currentTime + .03, f0 = 196, vol = strong ? .34 : .16, len = strong ? 1 : .55;
+      for (const [r, a, d] of BOWL) for (const det of [-.45, .45]) {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = f0 * r + det * r;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol * a / 2, t + .006 + .004 * r);
+        g.gain.setTargetAtTime(0, t + .02, d * len / 4.5);
+        o.connect(g).connect(out); o.start(t); o.stop(t + d * len * 1.3);
+      }
+      const n = c.createBufferSource(), nb = c.createBuffer(1, c.sampleRate * .05, c.sampleRate), nd = nb.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nd.length, 4);
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 1.2;
+      const ng = c.createGain(); ng.gain.value = vol * .25;
+      n.buffer = nb; n.connect(bp).connect(ng).connect(out); n.start(t);
+    } catch {}
+  }
+  document.addEventListener('pointerdown', () => { try { audio(); } catch {} }, { once: true, capture: true });
+
+  // ------------------------------------------------ Übersicht
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.round(s % 60))).padStart(2, '0')}`;
+  const byDay = () => { const m = new Map(); for (const r of rows) m.set(r.on_date, (m.get(r.on_date) || 0) + r.minutes); return m; };
+
+  function renderSetup() {
+    $('pills').innerHTML = LENS.map((m) => `<button type="button" class="pill" data-len="${m}" aria-pressed="${m === S.min}">${m}<small>Min</small></button>`).join('');
+    $('modes').innerHTML = Object.entries(MODES).map(([k, [n]]) => `<button type="button" class="mode" data-mode="${k}" aria-pressed="${k === S.mode}">${n}</button>`).join('');
+    $('hint').textContent = MODES[S.mode][1];
+    const h = new Date().getHours();
+    $('sTitle').textContent = h < 11 ? 'Gut in den Tag kommen' : h < 17 ? 'Kurz anhalten' : 'Den Tag ausklingen lassen';
+  }
+  function streak(days) {
+    let d = days.has(today()) ? today() : addDays(today(), -1), n = 0;
+    while (days.has(d)) { n++; d = addDays(d, -1); }
+    return n;
+  }
+  function renderStats() {
+    const days = byDay();
+    const t = new Date(today() + 'T12:00:00'), mon = addDays(today(), -((t.getDay() + 6) % 7));
+    const week = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
+    const inWeek = week.filter((d) => days.has(d)).length;
+    const minWeek = week.reduce((a, d) => a + (days.get(d) || 0), 0);
+    const st = streak(days);
+    $('stats').innerHTML = `<div class="stat"><b>${inWeek}</b><span>Tage diese Woche</span><div class="week" aria-hidden="true">${week.map((d) => `<i class="${days.has(d) ? 'on' : ''} ${d === today() ? 'today' : ''}"></i>`).join('')}</div></div>
+      <div class="stat"><b>${st}</b><span>${st === 1 ? 'Tag' : 'Tage'} am Stück</span></div>
+      <div class="stat"><b>${minWeek}</b><span>Minuten diese Woche</span></div>`;
+    $('manual').innerHTML = [5, 10, 20, 30, 45].map((m) => `<button type="button" class="chip" data-add="${m}">+ ${m} Min</button>`).join('');
+  }
+  function renderHistory() {
+    const days = byDay();
+    const total = rows.reduce((a, r) => a + r.minutes, 0);
+    $('count').textContent = `${days.size} ${days.size === 1 ? 'Tag' : 'Tage'} · ${total} Min`;
+    if (!rows.length) { $('history').innerHTML = '<p class="empty">Noch nichts eingetragen – die erste Runde zählt.</p>'; return; }
+    let html = '', mon = '';
+    for (const d of [...days.keys()]) {
+      const dt = new Date(d + 'T12:00:00'), m = `${MON[dt.getMonth()]} ${dt.getFullYear()}`;
+      if (m !== mon) { html += `<div class="month">${m}</div>`; mon = m; }
+      const recent = d >= addDays(today(), -1);
+      const tags = rows.filter((r) => r.on_date === d).map((r) => `<span class="tag"><i></i>${r.minutes} Min${r.mode && MODE_SHORT[r.mode] ? ' · ' + MODE_SHORT[r.mode] : SRC_SHORT[r.source] ? ' · ' + SRC_SHORT[r.source] : ''}${recent ? `<button type="button" data-del="${r.id}" aria-label="${r.minutes} Minuten entfernen">✕</button>` : ''}</span>`).join('');
+      html += `<div class="entry"><span class="d">${esc(dateDe(d))}</span><span class="m">${tags}</span><span class="sum">${days.get(d)}′</span></div>`;
+    }
+    $('history').innerHTML = html;
+  }
+  const renderAll = () => { renderSetup(); renderStats(); renderHistory(); };
+
+  async function load() {
+    const { data, error } = await sb.from('meditations').select('id, on_date, minutes, mode, source, created_at').order('on_date', { ascending: false }).order('created_at', { ascending: false });
+    if (error) { $('status').textContent = 'Laden hat nicht geklappt: ' + error.message; return; }
+    rows = data || [];
+    renderAll();
+  }
+  async function add(minutes, mode, source) {
+    const { error } = await sb.from('meditations').insert({ user_id: user.id, on_date: today(), minutes, mode, source });
+    if (error) return error.message;
+    await load(); return null;
+  }
+
+  // ------------------------------------------------ Sitzen (Vollbild)
+  function cue(text) {
+    const c = $('cue'); if (c.dataset.t === text) return;
+    c.dataset.t = text; c.classList.add('fade');
+    setTimeout(() => { if (c.dataset.t !== text) return; c.textContent = text; c.classList.remove('fade'); }, 450);
+  }
+  function breath(elapsed) {
+    const orb = $('orb'), t = elapsed % (IN + OUT), ph = t < IN ? 'in' : 'out';
+    if (ph !== S.phase) {
+      S.phase = ph; orb.dataset.b = ph; orb.style.transitionDuration = `${ph === 'in' ? IN : OUT}s`;
+      if (S.mode === 'atem') cue(ph === 'in' ? 'ein …' : 'aus …');
+    }
+  }
+  function paint() {
+    const z = $('zen'), total = S.min * 60, elapsed = total - S.left;
+    if (z.dataset.state !== 'done') z.dataset.state = !S.started ? 'setup' : S.running ? 'sit' : 'pause';
+    z.dataset.peek = String(Date.now() < S.peek);
+    if (z.dataset.state !== 'done') $('ztime').textContent = mmss(S.left);
+    $('prg').style.strokeDashoffset = String(C * (1 - (S.started ? elapsed / total : 0)));
+    const want = z.dataset.state, acts = $('acts');
+    if (acts.dataset.s !== want && want !== 'done') {
+      acts.dataset.s = want;
+      acts.innerHTML = want === 'setup' ? '<button type="button" class="go" data-z="go">Beginnen</button>'
+        : want === 'sit' ? '<button type="button" class="soft" data-z="go">Pause</button>'
+        : '<button type="button" class="soft" data-z="end">Beenden &amp; eintragen</button><button type="button" class="go sm" data-z="go">Weiter</button>';
+    }
+    if (S.running) {
+      breath(elapsed);
+      if (S.mode === 'gefuehrt' && elapsed >= S.cueAt) { cue(CUES[S.cueI++ % CUES.length]); S.cueAt = elapsed + (S.min <= 3 ? 45 : 75); }
+      else if (S.mode === 'still' && elapsed > 8) cue('');
+    }
+  }
+  function openZen() {
+    Object.assign(S, { left: S.min * 60, running: false, started: false, phase: '', cueAt: 0, cueI: Math.floor(Math.random() * CUES.length), peek: 0 });
+    const z = $('zen'); z.hidden = false; z.dataset.state = 'setup'; $('acts').dataset.s = '';
+    document.body.classList.add('sitting');
+    $('prg').setAttribute('stroke-dasharray', C);
+    $('zLabel').textContent = `${S.min} Minuten · ${MODES[S.mode][0]}`;
+    $('zTitle').textContent = 'Jetzt sitzen';
+    $('orb').dataset.b = ''; $('orb').style.transitionDuration = '2s';
+    const c = $('cue'); c.dataset.t = ''; c.textContent = 'Setz dich aufrecht und bequem hin.';
+    paint(); z.focus();
+    start();
+  }
+  async function start() {
+    if (!S.started) {
+      gong(false); S.cueAt = 20;
+      cue(S.mode === 'gefuehrt' ? 'Komm an. Spür, wie du hier sitzt.' : S.mode === 'still' ? 'Einfach da sein.' : 'ein …');
+    }
+    S.running = S.started = true; S.end = Date.now() + S.left * 1000; S.phase = '';
+    try { S.lock = await navigator.wakeLock?.request('screen'); } catch {}
+    clearInterval(S.iv); S.iv = setInterval(() => { S.left = Math.max(0, (S.end - Date.now()) / 1000); paint(); if (S.left <= 0) finish(false); }, 250);
+    paint();
+  }
+  function pause() {
+    S.running = false; clearInterval(S.iv);
+    $('orb').dataset.b = 'rest'; $('orb').style.transitionDuration = '2s'; S.phase = '';
+    cue('Pause. Du kannst jederzeit weitermachen.'); paint();
+  }
+  function stop() { clearInterval(S.iv); S.running = false; try { S.lock?.release(); } catch {} S.lock = null; }
+  function closeZen() { stop(); $('zen').hidden = true; document.body.classList.remove('sitting'); }
+  async function finish(early) {
+    if (!S.started) { closeZen(); return; }
+    const sat = Math.round((S.min * 60 - S.left) / 60);
+    stop();
+    if (!early) { gong(true); try { navigator.vibrate?.(300); } catch {} }
+    if (sat < 1) { closeZen(); return; }
+    const z = $('zen'); z.dataset.state = 'done';
+    $('orb').dataset.b = 'rest'; $('orb').style.transitionDuration = '3s';
+    $('prg').style.strokeDashoffset = '0';
+    $('ztime').innerHTML = `${sat}<small>Min</small>`;
+    $('zTitle').textContent = 'Gut gesessen';
+    $('acts').dataset.s = 'done'; $('acts').innerHTML = '';
+    const err = await add(sat, S.mode, 'timer');
+    if (err) { cue('Eintragen hat nicht geklappt: ' + err); $('acts').innerHTML = `<button type="button" class="soft" data-z="close">Schließen</button><button type="button" class="go sm" data-z="retry" data-min="${sat}">Nochmal versuchen</button>`; return; }
+    const t = new Date(today() + 'T12:00:00'), mon = addDays(today(), -((t.getDay() + 6) % 7));
+    const days = new Set(rows.filter((r) => r.on_date >= mon).map((r) => r.on_date)).size;
+    cue(`${sat} ${sat === 1 ? 'Minute' : 'Minuten'} eingetragen · ${days}. Tag diese Woche. Nimm die Ruhe mit.`);
+    $('acts').innerHTML = '<button type="button" class="soft" data-z="close">Fertig</button><a class="go sm" href="/dankbarkeit/" style="text-decoration:none">Weiter: Dankbarkeit</a>';
+  }
+
+  // ------------------------------------------------ Ereignisse
+  document.addEventListener('click', async (ev) => {
+    const t = ev.target.closest('[data-len],[data-mode],[data-add],[data-del],[data-z]'); if (!t) return;
+    if (t.dataset.len) { S.min = +t.dataset.len; store.set('med:min', S.min); renderSetup(); return; }
+    if (t.dataset.mode) { S.mode = t.dataset.mode; store.set('med:mode', S.mode); renderSetup(); return; }
+    if (t.dataset.add) {
+      t.disabled = true; const err = await add(+t.dataset.add, null, 'manual'); t.disabled = false;
+      $('status').textContent = err ? 'Nachtragen hat nicht geklappt: ' + err : `${t.dataset.add} Minuten für heute eingetragen ✓`; return;
+    }
+    if (t.dataset.del) {
+      const r = rows.find((x) => String(x.id) === t.dataset.del); if (!r || !confirm(`${r.minutes} Minuten vom ${dateDe(r.on_date)} entfernen?`)) return;
+      const { error } = await sb.from('meditations').delete().eq('id', r.id);
+      $('status').textContent = error ? 'Entfernen hat nicht geklappt: ' + error.message : ''; await load(); return;
+    }
+    const z = t.dataset.z;
+    if (z === 'go') S.running ? pause() : start();
+    else if (z === 'end') finish(true);
+    else if (z === 'close') closeZen();
+    else if (z === 'retry') { const err = await add(+t.dataset.min, S.mode, 'timer'); if (!err) { cue('Eingetragen ✓'); $('acts').innerHTML = '<button type="button" class="go" data-z="close">Fertig</button>'; } else cue('Klappt noch nicht: ' + err); }
+  });
+  $('begin').addEventListener('click', openZen);
+  $('zx').addEventListener('click', () => (S.started && $('zen').dataset.state !== 'done' ? finish(true) : closeZen()));
+  $('stage').addEventListener('click', () => { if (!S.started || $('zen').dataset.state === 'done') return; S.peek = Date.now() + 3000; paint(); setTimeout(paint, 3050); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('zen').hidden) $('zx').click(); });
+  window.addEventListener('beforeunload', (e) => { if (S.running) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ------------------------------------------------ Anmeldung (gleicher Zugang wie Family OS)
+  function showLogin(title, text) { $('wrap').hidden = true; $('login').hidden = false; if (title) $('ltitle').textContent = title; if (text) $('ltext').textContent = text; }
+  $('lform').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const email = $('lmail').value.trim();
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    $('ltext').textContent = error ? 'Das hat nicht geklappt: ' + error.message : `Link ist unterwegs an ${email}. Mail auf diesem Gerät öffnen und den Link antippen.`;
+  });
+  async function enter(session) {
+    user = session.user;
+    const member = await sb.rpc('fk_is_member');
+    if (member.error || !member.data) { showLogin('Nicht freigeschaltet', 'Diese E-Mail-Adresse ist nicht freigeschaltet (gleiche Freigabe wie Family OS).'); return; }
+    const d = new Date();
+    $('today').textContent = `${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
+    $('login').hidden = true; $('wrap').hidden = false;
+    const out_ = document.createElement('a'); out_.href = '#'; out_.textContent = 'Abmelden';
+    out_.addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
+    $('foot').append(`Angemeldet als ${user.email} · Nur du siehst deine Zeiten · `, out_);
+    renderSetup();
+    await load();
+  }
+  async function boot() {
+    try {
+      await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+    } catch { showLogin('Keine Verbindung', 'Die Verbindung konnte nicht aufgebaut werden. Bitte neu laden.'); return; }
+    sb = window.supabase.createClient(URL_, KEY);
+    let entered = false;
+    const go = (session) => { if (!entered && session) { entered = true; enter(session); } };
+    sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN') go(session); });
+    const { data } = await sb.auth.getSession();
+    if (data.session) go(data.session); else showLogin();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
