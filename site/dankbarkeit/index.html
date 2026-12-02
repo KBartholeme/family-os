@@ -43,6 +43,14 @@ h2{font-family:var(--display);font-weight:800;letter-spacing:-.02em;font-size:22
 .n{flex:0 0 34px;height:34px;border-radius:99px;background:var(--lime);color:#0e0e10;display:grid;place-items:center;font-weight:800;margin-top:7px}
 textarea{flex:1;resize:none;min-height:52px;border:1.5px solid var(--line);border-radius:18px;background:var(--bg);padding:12px 14px;font-size:16px;line-height:1.4}
 textarea:focus{outline:2px solid var(--a);outline-offset:1px;border-color:transparent}
+.more{display:flex;gap:8px;flex-wrap:wrap;padding-left:46px}
+.mini{border:1.5px dashed var(--line);background:transparent;border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer}
+.mini:hover{border-color:var(--ink)}
+.rm{flex:0 0 auto;border:0;background:none;color:var(--muted);font-size:15px;padding:14px 4px;cursor:pointer}
+.tip{display:flex;gap:12px;align-items:flex-start;background:var(--soft,#efedee);border-radius:18px;padding:14px 16px;margin-left:46px}
+.tip p{margin:0;flex:1;font-size:15px;line-height:1.45}
+.tip button{border:0;background:none;color:var(--a);font-weight:700;font-size:14px;cursor:pointer;padding:0;white-space:nowrap}
+@media (max-width:420px){.more{padding-left:0}.tip{margin-left:0}}
 .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .btn{border:0;border-radius:99px;padding:12px 22px;background:var(--lime);color:#0e0e10;font-weight:800;cursor:pointer}
 .btn:disabled{opacity:.5;cursor:default}
@@ -94,8 +102,10 @@ mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
   <section class="card" aria-labelledby="qTitle">
     <div class="row"><h2 id="qTitle">Wofür bist du heute dankbar?</h2>
       <div class="days" role="group" aria-label="Tag"><button type="button" data-day="0" aria-pressed="true">Heute</button><button type="button" data-day="1" aria-pressed="false">Gestern</button></div></div>
-    <p class="muted" id="hint" style="margin:0">Drei Dinge. Groß oder ganz klein – Hauptsache ehrlich.</p>
+    <p class="muted" id="hint" style="margin:0">Mindestens drei Dinge – gern mehr. Groß oder ganz klein, Hauptsache ehrlich.</p>
     <div class="items" id="items"></div>
+    <div class="more"><button type="button" class="mini" id="add">+ Noch etwas</button><button type="button" class="mini" id="tipBtn">💡 Fällt dir nichts ein?</button></div>
+    <div class="tip" id="tip" hidden><p id="tipText"></p><button type="button" id="tipNext">Anderer Impuls</button></div>
     <div class="actions"><button class="btn" id="save" type="button">Festhalten</button><span class="status" id="status" role="status"></span></div>
   </section>
 
@@ -122,6 +132,55 @@ mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
   const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   const dateDe = (s) => { const d = new Date(s + 'T12:00:00'); return `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`; };
   const PH = ['Ein Mensch, der heute da war …', 'Ein Moment, der gut getan hat …', 'Etwas ganz Kleines …'];
+  const MAX = 10;
+  // Impulse für Tage, an denen einem nichts einfällt
+  const TIPS = [
+  'Wer hat heute etwas für dich getan – auch nur eine Kleinigkeit?',
+  'Was hat heute gut geschmeckt?',
+  'Welches Geräusch, welcher Geruch hat dir heute gutgetan?',
+  'Was funktioniert gerade einfach – warmes Wasser, Heizung, dein Rücken …?',
+  'Wer hat dich heute zum Lächeln gebracht?',
+  'Was war heute leichter als gedacht?',
+  'Wofür kannst du deinem Körper heute danken?',
+  'Welche kleine Pause hattest du heute?',
+  'Was hast du heute geschafft, obwohl es schwer war?',
+  'An wen denkst du gern – und warum?',
+  'Was magst du gerade an deinem Zuhause?',
+  'Was hast du draußen gesehen? Himmel, Licht, ein Baum …',
+  'Welche Nachricht oder welches Gespräch hat gutgetan?',
+  'Was hast du heute gelernt oder verstanden?',
+  'Welchen Gegenstand benutzt du täglich und würdest ihn vermissen?',
+  'Was ist heute nicht passiert, worüber du froh bist?',
+  'Schwerer Tag? Dann reicht auch: Er ist fast geschafft – und du bist noch da.',
+  'Wofür bist du dir heute selbst dankbar?',
+  'Welche schöne Erinnerung ist heute aufgetaucht?',
+  'Worauf freust du dich gerade?',
+  'Wer hat dir mal geholfen, an den du lange nicht gedacht hast?',
+  'Welcher Moment heute war einfach ruhig und okay?',
+  'Was hat dich heute gewärmt – Tee, Decke, eine Umarmung?',
+  'Welche deiner Fähigkeiten hat dir heute geholfen?',
+  'Was an deiner Arbeit war heute sinnvoll?',
+  'Welche Musik, welcher Satz, welches Bild hat dich berührt?',
+  'Was wäre schwer, wenn es morgen fehlen würde?',
+  'Was war schön, auch wenn es nur 30 Sekunden gedauert hat?',
+  'Welche Nacht, welcher Schlaf, welcher Morgen war besser als befürchtet?',
+  'Wer hat heute Geduld mit dir gehabt – oder du mit dir selbst?',
+];
+  let tipI = Math.floor(Math.random() * TIPS.length);
+  const itemHTML = (i, v) => `<label class="item"><span class="n" aria-hidden="true">${i + 1}</span>
+      <textarea rows="2" maxlength="280" placeholder="${i < 3 ? PH[i] : 'Noch etwas …'}" aria-label="Dankbarkeit ${i + 1}">${esc(v || '')}</textarea>${i >= 3 ? `<button type="button" class="rm" data-rm aria-label="Feld ${i + 1} entfernen">✕</button>` : ''}</label>`;
+  function renumber() {
+    const ls = [...document.querySelectorAll('#items .item')];
+    ls.forEach((l, i) => { l.querySelector('.n').textContent = i + 1; l.querySelector('textarea').setAttribute('aria-label', `Dankbarkeit ${i + 1}`); });
+    $('add').hidden = ls.length >= MAX;
+  }
+  function showTip(next) {
+    if (next) tipI++;
+    const t = TIPS[tipI % TIPS.length];
+    $('tip').hidden = false; $('tipText').textContent = t;
+    const empty = [...document.querySelectorAll('#items textarea')].find((x) => !x.value.trim());
+    if (empty) empty.placeholder = t;
+  }
 
   let sb, user, entries = [], day = 0, dirty = false;
   const today = () => iso(new Date());
@@ -131,8 +190,8 @@ mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
   function renderForm() {
     const e = entryOn(target()), it = e?.items || [];
     $('qTitle').textContent = day ? 'Wofür warst du gestern dankbar?' : 'Wofür bist du heute dankbar?';
-    $('items').innerHTML = [0, 1, 2].map((i) => `<label class="item"><span class="n" aria-hidden="true">${i + 1}</span>
-      <textarea rows="2" maxlength="280" data-i="${i}" placeholder="${PH[i]}" aria-label="Dankbarkeit ${i + 1}">${esc(it[i] || '')}</textarea></label>`).join('');
+    $('items').innerHTML = Array.from({ length: Math.min(MAX, Math.max(3, it.length)) }, (_, i) => itemHTML(i, it[i])).join('');
+    $('tip').hidden = true; renumber();
     document.querySelectorAll('.days button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.day === day)));
     $('save').textContent = e ? 'Aktualisieren' : 'Festhalten';
     $('status').className = 'status' + (e ? ' ok' : '');
@@ -203,6 +262,15 @@ mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
   document.addEventListener('click', (ev) => {
     const d = ev.target.closest('[data-day]');
     if (d) { if (dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return; day = +d.dataset.day; renderForm(); return; }
+    if (ev.target.closest('#add')) {
+      const n = document.querySelectorAll('#items .item').length; if (n >= MAX) return;
+      $('items').insertAdjacentHTML('beforeend', itemHTML(n, '')); renumber();
+      $('items').lastElementChild.querySelector('textarea').focus(); return;
+    }
+    const rm = ev.target.closest('[data-rm]');
+    if (rm) { ev.preventDefault(); if (rm.parentElement.querySelector('textarea').value.trim()) dirty = true; rm.parentElement.remove(); renumber(); return; }
+    if (ev.target.closest('#tipBtn')) { showTip(false); return; }
+    if (ev.target.closest('#tipNext')) { showTip(true); return; }
     const e = ev.target.closest('[data-edit]');
     if (e) { day = +e.dataset.edit; renderForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('items').querySelector('textarea')?.focus(); }
   });
