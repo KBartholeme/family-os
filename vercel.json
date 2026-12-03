@@ -29,6 +29,11 @@
   ],
   "redirects": [
     {
+      "source": "/journal",
+      "destination": "/journal/",
+      "permanent": true
+    },
+    {
       "source": "/meditation",
       "destination": "/meditation/",
       "permanent": true
