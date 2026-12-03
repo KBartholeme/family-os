@@ -204,8 +204,8 @@ function renderNav() {
   const nav = document.getElementById("fnav"); if (!nav) return;
   const here = route()[0] || "";
   const items = [["", "☀️", lang === "de" ? "Center" : "Center"], ...["week", ...ORBIT].map(id => [id, DOM[id].icon, tx(DOM[id].short)]),
-    ["meditation", "🧘", lang === "de" ? "Meditation" : "Meditation"], ["gratitude", "🙏", lang === "de" ? "Dankbar" : "Gratitude"]];
-  const EXT = {money: "/kasse/", gratitude: "/dankbarkeit/", meditation: "/meditation/"}; // eigene Seiten außerhalb der Hash-Navigation
+    ["meditation", "🧘", lang === "de" ? "Meditation" : "Meditation"], ["journal", "✍️", lang === "de" ? "Journal" : "Journal"], ["gratitude", "🙏", lang === "de" ? "Dankbar" : "Gratitude"]];
+  const EXT = {money: "/kasse/", gratitude: "/dankbarkeit/", meditation: "/meditation/", journal: "/journal/"}; // eigene Seiten außerhalb der Hash-Navigation
   nav.innerHTML = `<div class="fbrand"><span class="label">${lang === "de" ? "Unsere Familie" : "Our family"}</span><b><span class="hl">Family</span> OS</b></div>
     <div class="flinks">${items.map(([id, icon, name]) => `<a href="${EXT[id] || "#/" + id}" ${EXT[id] ? "" : `data-nav="#/${id}"`} class="${id === here ? "on" : ""}"><span class="fi">${icon}</span><span class="fn">${name}</span></a>`).join("")}</div>`;
   nav.querySelectorAll("[data-nav]").forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.nav); });

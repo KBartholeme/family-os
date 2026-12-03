@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Journal</title>
+<meta name="theme-color" content="#e9e7e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121113" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Journal">
+<script src="https://tools-hub-topaz-zeta.vercel.app/apps.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+/* Design wie Family OS: hellgrau, fast weiße Karten, Limette. Zum Schreiben eine ruhige Serifenschrift. */
+:root{--bg:#e9e7e8;--paper:#fafafa;--ink:#0e0e10;--muted:#5f5b60;--line:#dcd8db;--soft:#efedee;--lime:#dbfb5f;--a:#3b97e3;--display:"Outfit","Helvetica Neue",Arial,sans-serif;--serif:"Newsreader",Georgia,"Times New Roman",serif}
+@media (prefers-color-scheme: dark){:root{--bg:#121113;--paper:#1d1c1f;--ink:#f4f3f4;--muted:#a8a4a9;--line:#343136;--soft:#2a282c;--a:#72b9f2}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Outfit",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.hl{display:flex;align-items:center;gap:12px;min-width:0}
+.label{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:800;letter-spacing:-.035em;font-size:clamp(30px,6vw,44px);line-height:1;margin:2px 0 0}
+h1 .b{background:var(--lime);color:#0e0e10;border-radius:12px;padding:0 8px;margin-left:-2px}
+h2{font-family:var(--display);font-weight:800;letter-spacing:-.02em;font-size:22px;margin:0}
+.back{flex:none;white-space:nowrap;color:var(--muted);text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;background:var(--paper)}
+.card{background:var(--paper);border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:14px;margin-bottom:18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+/* Themen */
+.topics{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding:0 22px 2px}
+.topics::-webkit-scrollbar{display:none}
+.topic{flex:none;border:1.5px solid var(--line);background:transparent;border-radius:99px;padding:7px 14px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.topic[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+/* Anregung */
+.prompt{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:20px;padding:16px 18px}
+.prompt .q{flex:1;font-family:var(--serif);font-size:20px;line-height:1.35;font-style:italic;margin:0}
+.prompt .q.none{font-style:normal;color:var(--muted);font-family:inherit;font-size:15px}
+.pbtns{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.link{border:0;background:none;color:var(--a);font-weight:700;font-size:14px;cursor:pointer;padding:0;white-space:nowrap}
+/* Schreiben */
+.title{width:100%;border:0;border-bottom:1.5px solid var(--line);background:transparent;padding:6px 2px 8px;font-family:var(--display);font-weight:700;font-size:20px;outline:none}
+.title:focus{border-color:var(--ink)}
+.body{width:100%;min-height:220px;resize:none;border:0;background:transparent;outline:none;font-family:var(--serif);font-size:19px;line-height:1.6;padding:4px 2px;overflow:hidden}
+.body::placeholder,.title::placeholder{color:var(--muted);opacity:.7}
+.foot-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.count{font-size:13px;color:var(--muted)}
+.btn{border:0;border-radius:99px;padding:12px 24px;background:var(--lime);color:#0e0e10;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:default}
+.ghost{border:1.5px solid var(--line);background:transparent;border-radius:99px;padding:10px 18px;font-weight:700;cursor:pointer}
+.status{font-size:14px;color:var(--muted);min-height:1.4em;margin:0}
+/* Statistik */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--paper);border-radius:22px;padding:16px}
+.stat b{display:block;font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+/* Einträge */
+.search{width:100%;border:1.5px solid var(--line);border-radius:99px;background:var(--bg);padding:10px 16px;font-size:16px}
+.month{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.02em;margin:10px 4px 0;color:var(--muted);text-transform:uppercase}
+.entry{border-top:1px solid var(--line);padding:16px 0 4px}
+.month+.entry{border-top:0}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tag{background:var(--soft);border-radius:99px;padding:2px 9px;letter-spacing:.04em;text-transform:none;font-weight:600;font-size:12px}
+.entry h3{font-family:var(--display);font-size:18px;margin:6px 0 2px;letter-spacing:-.01em}
+.entry .pq{font-family:var(--serif);font-style:italic;color:var(--muted);margin:4px 0 0;font-size:15px}
+.entry .tx{font-family:var(--serif);font-size:17px;line-height:1.55;margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.entry .tx.clip{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.acts{display:flex;gap:14px;margin-top:8px}
+.acts button{border:0;background:none;padding:0;color:var(--a);font-weight:700;font-size:14px;cursor:pointer}
+.acts button.del{color:var(--muted)}
+mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
+.empty{color:var(--muted);text-align:center;padding:16px}
+.login{max-width:420px;margin:12vh auto 0;background:var(--paper);border-radius:28px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.login form{display:flex;gap:8px;flex-wrap:wrap}
+.login input{flex:1 1 200px;min-width:0;padding:11px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg)}
+.foot{text-align:center;font-size:13px;color:var(--muted);margin-top:24px}
+.foot a{color:inherit}
+@media (max-width:420px){.stat b{font-size:24px}.card{padding:18px}.topics{margin:0 -18px;padding:0 18px 2px}.prompt .q{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <h1><span class="b">Journal</span></h1>
+  <h2 id="ltitle">Anmelden</h2>
+  <p class="muted" id="ltext">Mit deiner E-Mail-Adresse – gleicher Zugang wie bei Family OS. Du bekommst einen Link, ein Klick darauf meldet dich an.</p>
+  <form id="lform"><input type="email" id="lmail" placeholder="name@beispiel.de" autocomplete="email" required aria-label="E-Mail"><button class="btn" type="submit">Link schicken</button></form>
+</div>
+
+<div class="wrap" id="wrap" hidden>
+  <header>
+    <div class="hl"><app-switcher></app-switcher><div><div class="label" id="today"></div><h1><span class="b">Journal</span></h1></div></div>
+    <a class="back" href="/">Family OS</a>
+  </header>
+
+  <section class="card" aria-labelledby="wTitle">
+    <div class="row"><h2 id="wTitle">Was ist da?</h2><button type="button" class="link" id="cancel" hidden>Bearbeiten abbrechen</button></div>
+    <div class="topics" role="group" aria-label="Thema der Anregung" id="topics"></div>
+    <div class="prompt" id="prompt"><p class="q" id="pq"></p><div class="pbtns"><button type="button" class="link" id="pnext">Andere Frage</button><button type="button" class="link" id="pnone">Ohne Frage</button></div></div>
+    <input class="title" id="title" maxlength="120" placeholder="Überschrift (optional)" aria-label="Überschrift">
+    <textarea class="body" id="body" placeholder="Schreib einfach los …" aria-label="Eintrag"></textarea>
+    <div class="foot-row"><span class="count" id="count">0 Wörter</span><button class="btn" type="button" id="save" disabled>Festhalten</button></div>
+    <p class="status" id="status" role="status"></p>
+  </section>
+
+  <div class="stats" id="stats"></div>
+
+  <section class="card" aria-labelledby="hTitle">
+    <div class="row"><h2 id="hTitle">Deine Einträge</h2><span class="muted" id="ecount"></span></div>
+    <input class="search" id="q" type="search" placeholder="In deinen Einträgen suchen …" aria-label="In den Einträgen suchen">
+    <div id="list"></div>
+  </section>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+(() => {
+  const URL_ = 'https://zcknqcedrxfromgdxhrd.supabase.co';
+  const KEY = 'sb_publishable_JLyqVCm1dKrbPMB57J2USg_aRWSRnmI'; // öffentlich, Row Level Security schützt die Daten
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  const today = () => iso(new Date());
+  const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const dateDe = (s) => { const d = new Date(s + 'T12:00:00'); return `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`; };
+  const words = (t) => (String(t).trim().match(/\S+/g) || []).length;
+  const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: (k) => { try { localStorage.removeItem(k); } catch {} } };
+
+  // Themen und Schreibanregungen (gleiche Liste wie in der Fitness-App)
+  const TOPICS = {
+  frei: ['Freies Schreiben', ['Was geht dir gerade durch den Kopf?', 'Schreib einfach los – fünf Minuten, ohne abzusetzen.', 'Was möchtest du heute festhalten?', 'Was beschäftigt dich, worüber du noch mit niemandem gesprochen hast?']],
+  gefuehl: ['Gefühle', ['Wie geht es dir gerade – wirklich?', 'Welches Gefühl war heute am stärksten? Wo hast du es im Körper gespürt?', 'Was hat dich heute geärgert, und was steckt vielleicht darunter?', 'Was brauchst du gerade, das du dir selbst geben könntest?', 'Wenn deine Stimmung ein Wetter wäre – welches, und warum?']],
+  familie: ['Familie', ['Welcher Moment mit deiner Familie war heute besonders?', 'Was hast du heute bei den Kindern beobachtet, das du nicht vergessen willst?', 'Was möchtest du deinen Kindern eines Tages über diese Zeit erzählen?', 'Wo warst du heute ganz da – und wo mit dem Kopf woanders?', 'Was tut eurer Familie gerade gut – und was fehlt?']],
+  arbeit: ['Arbeit & Sinn', ['Was hat dir heute bei der Arbeit Energie gegeben, was hat sie gekostet?', 'Woran hast du heute gearbeitet, das wirklich zählt?', 'Welche Entscheidung schiebst du gerade vor dir her?', 'Wann hast du dich zuletzt richtig lebendig bei der Arbeit gefühlt?', 'Was würdest du tun, wenn du keine Angst vor dem Scheitern hättest?']],
+  koerper: ['Körper', ['Wie fühlt sich dein Körper heute an – von Kopf bis Fuß?', 'Wie hast du geschlafen, und was hat das mit deinem Tag gemacht?', 'Was hat deinem Körper heute gutgetan?', 'Wo hältst du gerade Spannung fest?']],
+  beziehung: ['Beziehungen', ['Mit wem würdest du gern mal wieder richtig reden?', 'Wer hat dich zuletzt überrascht – und wie?', 'Gibt es etwas, das du jemandem noch sagen möchtest?', 'Was schätzt du an deiner Partnerschaft gerade besonders?', 'Welches Gespräch ging dir heute nach?']],
+  rueckblick: ['Rückblick', ['Was hast du diese Woche gelernt?', 'Worauf bist du gerade stolz, auch wenn es klein ist?', 'Was würdest du heute anders machen – ohne dich zu verurteilen?', 'Was war der schönste Moment der letzten Tage?', 'Was hat sich im letzten Jahr bei dir verändert?']],
+  zukunft: ['Zukunft', ['Worauf freust du dich in den nächsten Wochen?', 'Wie soll ein ganz normaler Tag in einem Jahr aussehen?', 'Was ist ein kleiner Schritt, den du morgen gehen könntest?', 'Was möchtest du loslassen, um Platz für Neues zu haben?', 'Welche Frage würdest du deinem zukünftigen Ich stellen?']],
+  achtsam: ['Achtsamkeit', ['Was nimmst du genau jetzt wahr – hören, sehen, spüren?', 'Wann warst du heute im Autopiloten?', 'Was wäre, wenn heute nichts mehr erledigt werden müsste?', 'Welcher Gedanke kommt immer wieder? Was will er dir sagen?', 'Wofür bist du dir heute selbst freundlich gewesen?']],
+};
+  const S = { topic: store.get('jr:topic', 'frei'), i: 0, prompt: null, editing: null, q: '', open: new Set() };
+  if (!TOPICS[S.topic]) S.topic = 'frei';
+  let sb, user, rows = [];
+
+  // ------------------------------------------------ Anregung
+  function pick(next) {
+    const list = TOPICS[S.topic][1];
+    if (next) S.i = (S.i + 1) % list.length; else S.i = Math.floor(Math.random() * list.length);
+    S.prompt = list[S.i]; renderPrompt();
+  }
+  function renderTopics() {
+    $('topics').innerHTML = Object.entries(TOPICS).map(([k, [n]]) => `<button type="button" class="topic" data-topic="${k}" aria-pressed="${k === S.topic}">${n}</button>`).join('');
+  }
+  function renderPrompt() {
+    const q = $('pq');
+    if (S.prompt) { q.className = 'q'; q.textContent = S.prompt; $('pnone').hidden = false; $('pnext').textContent = 'Andere Frage'; }
+    else { q.className = 'q none'; q.textContent = 'Ohne Frage – einfach schreiben, was da ist.'; $('pnone').hidden = true; $('pnext').textContent = 'Frage zeigen'; }
+  }
+
+  // ------------------------------------------------ Schreiben
+  function grow() { const b = $('body'); b.style.height = 'auto'; b.style.height = Math.max(220, b.scrollHeight) + 'px'; }
+  function onInput() {
+    const n = words($('body').value);
+    $('count').textContent = `${n} ${n === 1 ? 'Wort' : 'Wörter'}`;
+    $('save').disabled = !$('body').value.trim();
+    grow();
+    if (!S.editing) store.set('jr:draft', JSON.stringify({ title: $('title').value, body: $('body').value, prompt: S.prompt, topic: S.topic }));
+  }
+  function resetForm() {
+    S.editing = null; $('title').value = ''; $('body').value = ''; $('cancel').hidden = true;
+    $('save').textContent = 'Festhalten'; $('wTitle').textContent = 'Was ist da?'; onInput();
+  }
+  async function save() {
+    const body = $('body').value.trim(); if (!body) return;
+    $('save').disabled = true;
+    const rec = { title: $('title').value.trim() || null, body, prompt: S.prompt, topic: S.prompt ? S.topic : null, updated_at: new Date().toISOString() };
+    const res = S.editing
+      ? await sb.from('journal').update(rec).eq('id', S.editing)
+      : await sb.from('journal').insert({ ...rec, user_id: user.id, on_date: today() });
+    if (res.error) { $('status').textContent = 'Speichern hat nicht geklappt: ' + res.error.message + ' – dein Text bleibt hier stehen.'; $('save').disabled = false; return; }
+    const was = S.editing; store.del('jr:draft'); resetForm(); pick(false);
+    $('status').textContent = was ? 'Änderung gespeichert ✓' : 'Festgehalten ✓';
+    setTimeout(() => { if (/✓/.test($('status').textContent)) $('status').textContent = ''; }, 4000);
+    await load();
+  }
+  function edit(id) {
+    const r = rows.find((x) => x.id === id); if (!r) return;
+    S.editing = id; $('title').value = r.title || ''; $('body').value = r.body;
+    S.prompt = r.prompt || null; if (r.topic && TOPICS[r.topic]) S.topic = r.topic; renderTopics(); renderPrompt();
+    $('cancel').hidden = false; $('save').textContent = 'Änderung speichern'; $('wTitle').textContent = `Eintrag vom ${dateDe(r.on_date)}`;
+    onInput(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('body').focus({ preventScroll: true });
+  }
+
+  // ------------------------------------------------ Übersicht
+  function renderStats() {
+    const t = new Date(today() + 'T12:00:00'), mon = addDays(today(), -((t.getDay() + 6) % 7));
+    const days = new Set(rows.map((r) => r.on_date));
+    let d = days.has(today()) ? today() : addDays(today(), -1), st = 0;
+    while (days.has(d)) { st++; d = addDays(d, -1); }
+    const m = today().slice(0, 7);
+    const wm = rows.filter((r) => r.on_date.startsWith(m)).reduce((a, r) => a + words(r.body), 0);
+    const wk = rows.filter((r) => r.on_date >= mon).length;
+    $('stats').innerHTML = `<div class="stat"><b>${wk}</b><span>${wk === 1 ? 'Eintrag' : 'Einträge'} diese Woche</span></div>
+      <div class="stat"><b>${st}</b><span>${st === 1 ? 'Tag' : 'Tage'} am Stück</span></div>
+      <div class="stat"><b>${wm >= 10000 ? Math.round(wm / 1000) + 'k' : wm}</b><span>Wörter im ${MON[t.getMonth()]}</span></div>`;
+  }
+  function renderList() {
+    $('ecount').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'Eintrag' : 'Einträge'}` : '';
+    const q = S.q.trim().toLowerCase();
+    const hi = (t) => { const s = String(t ?? ''); if (!q) return esc(s); const i = s.toLowerCase().indexOf(q); return i < 0 ? esc(s) : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length)); };
+    const list = q ? rows.filter((r) => [r.title, r.body, r.prompt].some((x) => (x || '').toLowerCase().includes(q))) : rows;
+    if (!rows.length) { $('list').innerHTML = '<p class="empty">Noch keine Einträge. Der erste darf ganz kurz sein.</p>'; return; }
+    if (!list.length) { $('list').innerHTML = `<p class="empty">Nichts gefunden für „${esc(S.q)}“.</p>`; return; }
+    let html = '', mon = '';
+    for (const r of list) {
+      const dt = new Date(r.on_date + 'T12:00:00'), m = `${MON[dt.getMonth()]} ${dt.getFullYear()}`;
+      if (m !== mon) { html += `<div class="month">${m}</div>`; mon = m; }
+      const long = r.body.length > 280 && !S.open.has(r.id) && !q;
+      html += `<article class="entry"><div class="meta">${esc(dateDe(r.on_date))}${r.topic && TOPICS[r.topic] ? `<span class="tag">${esc(TOPICS[r.topic][0])}</span>` : ''}</div>
+        ${r.title ? `<h3>${hi(r.title)}</h3>` : ''}${r.prompt ? `<p class="pq">${hi(r.prompt)}</p>` : ''}
+        <p class="tx${long ? ' clip' : ''}">${hi(r.body)}</p>
+        <div class="acts">${long ? `<button type="button" data-open="${r.id}">Weiterlesen</button>` : ''}<button type="button" data-edit="${r.id}">Bearbeiten</button><button type="button" class="del" data-del="${r.id}">Löschen</button></div></article>`;
+    }
+    $('list').innerHTML = html;
+  }
+  async function load() {
+    const { data, error } = await sb.from('journal').select('id, on_date, title, body, prompt, topic, created_at').order('on_date', { ascending: false }).order('created_at', { ascending: false });
+    if (error) { $('status').textContent = 'Laden hat nicht geklappt: ' + error.message; return; }
+    rows = data || []; renderStats(); renderList();
+  }
+
+  // ------------------------------------------------ Ereignisse
+  document.addEventListener('click', async (ev) => {
+    const t = ev.target.closest('[data-topic],[data-edit],[data-del],[data-open]'); if (!t) return;
+    if (t.dataset.topic) { S.topic = t.dataset.topic; store.set('jr:topic', S.topic); renderTopics(); pick(false); onInput(); return; }
+    if (t.dataset.open) { S.open.add(+t.dataset.open); renderList(); return; }
+    if (t.dataset.edit) { edit(+t.dataset.edit); return; }
+    if (t.dataset.del) {
+      const r = rows.find((x) => x.id === +t.dataset.del); if (!r || !confirm(`Eintrag vom ${dateDe(r.on_date)} wirklich löschen?`)) return;
+      const { error } = await sb.from('journal').delete().eq('id', r.id);
+      $('status').textContent = error ? 'Löschen hat nicht geklappt: ' + error.message : 'Eintrag gelöscht.';
+      if (S.editing === r.id) resetForm(); await load();
+    }
+  });
+  $('pnext').addEventListener('click', () => (S.prompt ? pick(true) : pick(false)));
+  $('pnone').addEventListener('click', () => { S.prompt = null; renderPrompt(); onInput(); });
+  $('body').addEventListener('input', onInput);
+  $('title').addEventListener('input', onInput);
+  $('save').addEventListener('click', save);
+  $('cancel').addEventListener('click', () => { resetForm(); pick(false); });
+  $('q').addEventListener('input', (e) => { S.q = e.target.value; renderList(); });
+  window.addEventListener('beforeunload', (e) => { if (S.editing && $('body').value.trim()) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ------------------------------------------------ Anmeldung (gleicher Zugang wie Family OS)
+  function showLogin(title, text) { $('wrap').hidden = true; $('login').hidden = false; if (title) $('ltitle').textContent = title; if (text) $('ltext').textContent = text; }
+  $('lform').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const email = $('lmail').value.trim();
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    $('ltext').textContent = error ? 'Das hat nicht geklappt: ' + error.message : `Link ist unterwegs an ${email}. Mail auf diesem Gerät öffnen und den Link antippen.`;
+  });
+  async function enter(session) {
+    user = session.user;
+    const member = await sb.rpc('fk_is_member');
+    if (member.error || !member.data) { showLogin('Nicht freigeschaltet', 'Diese E-Mail-Adresse ist nicht freigeschaltet (gleiche Freigabe wie Family OS).'); return; }
+    const d = new Date();
+    $('today').textContent = `${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
+    $('login').hidden = true; $('wrap').hidden = false;
+    const out = document.createElement('a'); out.href = '#'; out.textContent = 'Abmelden';
+    out.addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
+    $('foot').append(`Angemeldet als ${user.email} · Nur du siehst dein Journal · `, out);
+    renderTopics();
+    // Entwurf wiederherstellen, falls die Seite zwischendurch zu war
+    try {
+      const dr = JSON.parse(store.get('jr:draft', 'null'));
+      if (dr && (dr.body || dr.title)) { $('title').value = dr.title || ''; $('body').value = dr.body || ''; if (dr.topic && TOPICS[dr.topic]) S.topic = dr.topic; S.prompt = dr.prompt || null; renderTopics(); renderPrompt(); }
+      else pick(false);
+    } catch { pick(false); }
+    onInput();
+    await load();
+  }
+  async function boot() {
+    try {
+      await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+    } catch { showLogin('Keine Verbindung', 'Die Verbindung konnte nicht aufgebaut werden. Bitte neu laden.'); return; }
+    sb = window.supabase.createClient(URL_, KEY);
+    let entered = false;
+    const go = (session) => { if (!entered && session) { entered = true; enter(session); } };
+    sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN') go(session); });
+    const { data } = await sb.auth.getSession();
+    if (data.session) go(data.session); else showLogin();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

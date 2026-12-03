@@ -31,7 +31,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 h1{font-family:var(--display);font-weight:800;letter-spacing:-.035em;font-size:clamp(30px,6vw,44px);line-height:1;margin:2px 0 0}
 h1 .b{background:var(--lime);color:#0e0e10;border-radius:12px;padding:0 8px;margin-left:-2px}
 h2{font-family:var(--display);font-weight:800;letter-spacing:-.02em;font-size:22px;margin:0}
-.back{color:var(--muted);text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;background:var(--paper)}
+.back{flex:none;white-space:nowrap;color:var(--muted);text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;background:var(--paper)}
 .card{background:var(--paper);border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:16px;margin-bottom:18px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .muted{color:var(--muted)}
@@ -235,9 +235,12 @@ h2{font-family:var(--display);font-weight:800;letter-spacing:-.02em;font-size:22
     }
     return ctx;
   }
-  function gong(strong) {
+  // Anfangs- und Schlussgong: auf dem Handy erst anschlagen, wenn der Ton wirklich läuft, und voll ausklingen lassen
+  async function gong(strong) {
     try {
-      const c = audio(), t = c.currentTime + .03, f0 = 196, vol = strong ? .34 : .16, len = strong ? 1 : .55;
+      const c = audio();
+      if (c.state !== 'running') { try { await c.resume(); } catch {} }
+      const t = c.currentTime + .12, f0 = 196, vol = strong ? .34 : .26, len = strong ? 1 : .85;
       for (const [r, a, d] of BOWL) for (const det of [-.45, .45]) {
         const o = c.createOscillator(), g = c.createGain();
         o.type = 'sine'; o.frequency.value = f0 * r + det * r;
