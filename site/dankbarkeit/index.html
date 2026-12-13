@@ -83,6 +83,33 @@ mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
 .foot{text-align:center;font-size:13px;color:var(--muted);margin-top:24px}
 .foot a{color:inherit}
 @media (max-width:420px){.stat b{font-size:24px}.card{padding:18px}}
+.seg{display:inline-flex;background:var(--soft);border-radius:99px;padding:4px}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:99px;cursor:pointer;font-weight:700;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--lime);color:#0e0e10}
+.focus{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:15px}
+.focus b{font-weight:700}
+.focus button{border:0;background:none;color:var(--a);font-weight:700;font-size:14px;cursor:pointer;padding:0}
+.whybox{display:flex;flex-direction:column;gap:6px;padding-left:46px}
+.whybox textarea{min-height:84px}
+.sub{font-size:14px;font-weight:700;color:var(--muted)}
+.people{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{border:1.5px solid var(--line);background:transparent;border-radius:99px;padding:6px 12px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.static{cursor:default;padding:2px 10px;font-size:13px}
+.pin{flex:1 1 140px;min-width:0;border:1.5px dashed var(--line);border-radius:99px;background:transparent;padding:6px 12px;font-size:14px}
+.savor{display:flex;flex-direction:column;gap:10px;background:var(--soft);border-radius:18px;padding:16px}
+.savor p{margin:0}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--lime);transition:width 1s linear}
+.thanks{background:var(--lime);color:#0e0e10}
+.thanks .label{color:inherit;opacity:.7}
+.thanks .btn{background:#0e0e10;color:var(--lime)}
+.thanks .btn.ghost{background:transparent;border:1.5px solid rgba(14,14,16,.35);color:#0e0e10}
+.thanks p{margin:0}
+.entry .why{margin:0;color:var(--muted);font-style:italic;font-size:15px}
+.top{font-size:14px;color:var(--muted);margin:-8px 4px 18px}
+@media (max-width:420px){.whybox{padding-left:0}}
 </style>
 </head>
 <body>
@@ -102,14 +129,25 @@ mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
   <section class="card" aria-labelledby="qTitle">
     <div class="row"><h2 id="qTitle">Wofür bist du heute dankbar?</h2>
       <div class="days" role="group" aria-label="Tag"><button type="button" data-day="0" aria-pressed="true">Heute</button><button type="button" data-day="1" aria-pressed="false">Gestern</button></div></div>
-    <p class="muted" id="hint" style="margin:0">Mindestens drei Dinge – gern mehr. Groß oder ganz klein, Hauptsache ehrlich.</p>
+    <div class="row"><div class="seg" role="group" aria-label="Art des Eintrags"><button type="button" data-mode="deep" aria-pressed="true">Vertiefen</button><button type="button" data-mode="quick" aria-pressed="false">3 Dinge</button></div></div>
+    <p class="muted" id="hint" style="margin:0"></p>
+    <div class="focus" id="focus"><span class="muted">Impuls:</span><b id="focusText"></b><button type="button" id="focusNext">Anderer</button></div>
     <div class="items" id="items"></div>
+    <div class="whybox" id="whybox"><span class="sub">Warum war das gut? Was hast du selbst dazu beigetragen?</span>
+      <textarea id="why" rows="3" maxlength="1000" placeholder="Ein, zwei Sätze reichen – lass den Moment noch mal kurz da sein." aria-label="Warum war das gut?"></textarea></div>
     <div class="more"><button type="button" class="mini" id="add">+ Noch etwas</button><button type="button" class="mini" id="tipBtn">💡 Fällt dir nichts ein?</button></div>
     <div class="tip" id="tip" hidden><p id="tipText"></p><button type="button" id="tipNext">Anderer Impuls</button></div>
+    <div class="people"><span class="sub">Wem bist du dankbar? <span style="font-weight:400">(optional)</span></span>
+      <div class="chips" id="chips"></div></div>
     <div class="actions"><button class="btn" id="save" type="button">Festhalten</button><span class="status" id="status" role="status"></span></div>
+    <div class="savor" id="savor" hidden><p id="savorText">Magst du es noch 30 Sekunden nachwirken lassen? Augen zu, an den Moment denken, spüren, wie er sich angefühlt hat.</p>
+      <div class="bar" id="savorBar" hidden><i id="savorFill"></i></div>
+      <div class="actions"><button class="btn ghost" type="button" id="savorGo">🫶 30 Sek. nachspüren</button></div></div>
   </section>
 
   <div class="stats" id="stats"></div>
+  <p class="top" id="top" hidden></p>
+  <div id="thanks"></div>
   <div id="memory"></div>
 
   <section class="card" aria-labelledby="hTitle">
@@ -166,13 +204,17 @@ mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
   'Welche Nacht, welcher Schlaf, welcher Morgen war besser als befürchtet?',
   'Wer hat heute Geduld mit dir gehabt – oder du mit dir selbst?',
 ];
+  const GOAL = 3; // Wochenziel: 2–3 Einträge reichen, täglich ist eher kontraproduktiv
+  const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* egal */ } } };
+  const dayNum = (s) => Math.round(new Date(s + 'T12:00:00').getTime() / 864e5);
   let tipI = Math.floor(Math.random() * TIPS.length);
-  const itemHTML = (i, v) => `<label class="item"><span class="n" aria-hidden="true">${i + 1}</span>
-      <textarea rows="2" maxlength="280" placeholder="${i < 3 ? PH[i] : 'Noch etwas …'}" aria-label="Dankbarkeit ${i + 1}">${esc(v || '')}</textarea>${i >= 3 ? `<button type="button" class="rm" data-rm aria-label="Feld ${i + 1} entfernen">✕</button>` : ''}</label>`;
+  let focusI = 0;
+  const itemHTML = (i, v, ph) => `<label class="item"><span class="n" aria-hidden="true">${i + 1}</span>
+      <textarea rows="2" maxlength="280" placeholder="${esc(ph || (i < 3 ? PH[i] : 'Noch etwas …'))}" aria-label="Dankbarkeit ${i + 1}">${esc(v || '')}</textarea>${i >= minItems() ? `<button type="button" class="rm" data-rm aria-label="Feld ${i + 1} entfernen">✕</button>` : ''}</label>`;
   function renumber() {
-    const ls = [...document.querySelectorAll('#items .item')];
-    ls.forEach((l, i) => { l.querySelector('.n').textContent = i + 1; l.querySelector('textarea').setAttribute('aria-label', `Dankbarkeit ${i + 1}`); });
-    $('add').hidden = ls.length >= MAX;
+    const ls_ = [...document.querySelectorAll('#items .item')];
+    ls_.forEach((l, i) => { l.querySelector('.n').textContent = i + 1; l.querySelector('textarea').setAttribute('aria-label', `Dankbarkeit ${i + 1}`); });
+    $('add').hidden = ls_.length >= MAX;
   }
   function showTip(next) {
     if (next) tipI++;
@@ -183,50 +225,159 @@ mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
   }
 
   let sb, user, entries = [], day = 0, dirty = false;
+  let mode = ls.get('dk-mode') === 'quick' ? 'quick' : 'deep';
+  let picked = []; // Personen im aktuellen Eintrag
+  const minItems = () => (mode === 'deep' ? 1 : 3);
   const today = () => iso(new Date());
   const target = () => addDays(today(), -day);
   const entryOn = (d) => entries.find((e) => e.on_date === d);
+  const filled = () => entries.filter((e) => e.items?.length);
 
+  // ------------------------------------------------ Personen
+  const normName = (s) => { s = String(s || '').trim().replace(/\s+/g, ' ').slice(0, 40); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
+  function peopleCounts(since) {
+    const m = new Map();
+    for (const e of filled()) {
+      if (since && e.on_date < since) continue;
+      for (const p of e.people || []) { const k = p.toLowerCase(); const c = m.get(k) || { name: p, n: 0, last: e }; c.n++; m.set(k, c); }
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  }
+  function renderChips() {
+    const known = peopleCounts().slice(0, 8).map((c) => c.name);
+    const all = [...known];
+    for (const p of picked) if (!all.some((k) => k.toLowerCase() === p.toLowerCase())) all.push(p);
+    const on = (n) => picked.some((p) => p.toLowerCase() === n.toLowerCase());
+    $('chips').innerHTML = all.map((n) => `<button type="button" class="chip" data-person="${esc(n)}" aria-pressed="${on(n)}">${esc(n)}</button>`).join('')
+      + `<input class="pin" id="pin" type="text" maxlength="40" placeholder="+ Name" aria-label="Person hinzufügen" enterkeyhint="done">`;
+  }
+  function addPerson(raw, refocus = true) {
+    for (const part of String(raw).split(',')) {
+      const n = normName(part);
+      if (n && !picked.some((p) => p.toLowerCase() === n.toLowerCase()) && picked.length < 8) picked.push(n);
+    }
+    dirty = true; renderChips(); if (refocus) $('pin').focus();
+  }
+
+  // ------------------------------------------------ Formular
+  function readForm() {
+    return {
+      items: [...document.querySelectorAll('#items textarea')].map((t) => t.value),
+      why: $('why').value,
+    };
+  }
+  function focusPrompt() { const i = (dayNum(target()) + focusI) % TIPS.length; return TIPS[(i + TIPS.length) % TIPS.length]; }
+  function drawForm(items, why) {
+    document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    const deep = mode === 'deep';
+    $('hint').textContent = deep
+      ? 'Eine Sache, aber richtig: aufschreiben, kurz nachspüren, warum sie gut war. 2–3 Mal pro Woche reicht völlig.'
+      : 'Schnellmodus: drei Dinge, groß oder ganz klein. Für Tage, an denen wenig Zeit ist.';
+    $('focus').hidden = !deep; $('whybox').hidden = !deep; $('tipBtn').hidden = deep;
+    $('focusText').textContent = focusPrompt();
+    const n = Math.min(MAX, Math.max(minItems(), items.filter((x) => x.trim()).length));
+    $('items').innerHTML = Array.from({ length: n }, (_, i) => itemHTML(i, items[i], deep && i === 0 ? focusPrompt() : null)).join('');
+    $('why').value = why || '';
+    $('tip').hidden = true; renumber();
+  }
   function renderForm() {
     const e = entryOn(target()), it = e?.items || [];
+    if (e) mode = e.why ? 'deep' : it.length > 1 ? 'quick' : 'deep';
+    picked = [...(e?.people || [])];
     $('qTitle').textContent = day ? 'Wofür warst du gestern dankbar?' : 'Wofür bist du heute dankbar?';
-    $('items').innerHTML = Array.from({ length: Math.min(MAX, Math.max(3, it.length)) }, (_, i) => itemHTML(i, it[i])).join('');
-    $('tip').hidden = true; renumber();
+    drawForm(it, e?.why);
+    renderChips();
     document.querySelectorAll('.days button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.day === day)));
     $('save').textContent = e ? 'Aktualisieren' : 'Festhalten';
     $('status').className = 'status' + (e ? ' ok' : '');
     $('status').textContent = e ? `Festgehalten ✓ ${dateDe(e.on_date)}` : '';
+    $('savor').hidden = true;
     dirty = false;
   }
 
-  function streak() {
-    const set = new Set(entries.filter((e) => e.items?.length).map((e) => e.on_date));
-    let d = set.has(today()) ? today() : addDays(today(), -1), n = 0;
-    while (set.has(d)) { n++; d = addDays(d, -1); }
+  // ------------------------------------------------ Statistik: Wochenziel statt Tages-Streak
+  const monday = (s) => { const d = new Date(s + 'T12:00:00'); return addDays(s, -((d.getDay() + 6) % 7)); };
+  function weekStreak(set) {
+    let w = monday(today()), n = 0;
+    const has = (m) => Array.from({ length: 7 }, (_, i) => addDays(m, i)).some((d) => set.has(d));
+    if (!has(w)) w = addDays(w, -7);
+    while (has(w)) { n++; w = addDays(w, -7); }
     return n;
   }
   function renderStats() {
-    const set = new Set(entries.filter((e) => e.items?.length).map((e) => e.on_date));
-    const t = new Date(today() + 'T12:00:00'), mon = addDays(today(), -((t.getDay() + 6) % 7));
+    const set = new Set(filled().map((e) => e.on_date));
+    const mon = monday(today());
     const week = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
     const inWeek = week.filter((d) => set.has(d)).length;
     const things = entries.reduce((a, e) => a + (e.items?.length || 0), 0);
-    $('stats').innerHTML = `<div class="stat"><b>${inWeek}</b><span>Tage diese Woche</span><div class="week" aria-hidden="true">${week.map((d) => `<i class="${set.has(d) ? 'on' : ''} ${d === today() ? 'today' : ''}"></i>`).join('')}</div></div>
-      <div class="stat"><b>${streak()}</b><span>${streak() === 1 ? 'Tag' : 'Tage'} am Stück</span></div>
+    const ws = weekStreak(set);
+    $('stats').innerHTML = `<div class="stat"><b>${Math.min(inWeek, GOAL)}/${GOAL}</b><span>${inWeek >= GOAL ? 'Wochenziel erreicht ✓' : 'Wochenziel'}</span><div class="week" aria-hidden="true">${week.map((d) => `<i class="${set.has(d) ? 'on' : ''} ${d === today() ? 'today' : ''}"></i>`).join('')}</div></div>
+      <div class="stat"><b>${ws}</b><span>${ws === 1 ? 'Woche' : 'Wochen'} dabei</span></div>
       <div class="stat"><b>${things}</b><span>Dinge festgehalten</span></div>`;
-    // Erinnerung: ein älterer Eintrag (mind. 7 Tage alt), jeden Tag ein anderer
-    const old = entries.filter((e) => e.items?.length && e.on_date <= addDays(today(), -7));
+    const top = peopleCounts().slice(0, 3);
+    $('top').hidden = !top.length;
+    $('top').textContent = top.length ? 'Am häufigsten dankbar für: ' + top.map((c) => `${c.name} (${c.n})`).join(' · ') : '';
+    renderThanks();
+    // Rückblick: ein älterer Eintrag (mind. 7 Tage alt), jeden Tag ein anderer
+    const old = filled().filter((e) => e.on_date <= addDays(today(), -7));
     if (!old.length) { $('memory').innerHTML = ''; return; }
     const pick = old[(+today().replaceAll('-', '')) % old.length];
-    $('memory').innerHTML = `<section class="card memory"><span class="label">Erinnerung · ${esc(dateDe(pick.on_date))}</span>
-      <ul>${pick.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>`;
+    const ago = dayNum(today()) - dayNum(pick.on_date);
+    $('memory').innerHTML = `<section class="card memory"><span class="label">Vor ${ago} Tagen · ${esc(dateDe(pick.on_date))}</span>
+      <ul>${pick.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>${pick.why ? `<p style="margin:0;opacity:.8;font-style:italic">${esc(pick.why)}</p>` : ''}</section>`;
   }
 
+  // ------------------------------------------------ Monats-Impuls: Dankbarkeit wirklich aussprechen
+  let thanksSkip = 0;
+  const monthKey = () => 'dk-thanks-' + today().slice(0, 7);
+  function thanksDraft(c) {
+    const e = c.last, thing = e.items[0] || '';
+    return `Hey ${c.name} 🙂 Ich schreib mir ab und zu auf, wofür ich dankbar bin – und du tauchst da ziemlich oft auf. Zuletzt: „${thing}“. Wollte dir einfach mal Danke sagen!`;
+  }
+  function renderThanks() {
+    const box = $('thanks');
+    if (ls.get(monthKey())) { box.innerHTML = ''; return; }
+    const cands = peopleCounts(addDays(today(), -30));
+    if (!cands.length) { box.innerHTML = ''; return; }
+    const c = cands[thanksSkip % cands.length];
+    box.innerHTML = `<section class="card thanks"><span class="label">Impuls des Monats</span>
+      <h2>Sag's ${esc(c.name)}.</h2>
+      <p>Du warst in den letzten 30 Tagen ${c.n}× dankbar für ${esc(c.name)}. Dankbarkeit wirkt am stärksten, wenn sie ankommt – eine kurze Nachricht reicht.</p>
+      <div class="actions"><button class="btn" type="button" data-thanks="send">Nachricht schreiben</button>
+      <button class="btn ghost" type="button" data-thanks="done">Erledigt</button>
+      ${cands.length > 1 ? '<button class="btn ghost" type="button" data-thanks="next">Andere Person</button>' : ''}</div>
+      <span class="status" id="thanksStatus" role="status" style="color:inherit"></span></section>`;
+    box.dataset.idx = String(thanksSkip % cands.length);
+  }
+  async function sendThanks() {
+    const cands = peopleCounts(addDays(today(), -30)); const c = cands[+$('thanks').dataset.idx || 0]; if (!c) return;
+    const text = thanksDraft(c);
+    if (navigator.share) { try { await navigator.share({ text }); $('thanksStatus').textContent = 'Schön. Tipp auf „Erledigt“, wenn sie raus ist.'; return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text); $('thanksStatus').textContent = 'Entwurf kopiert – einfach einfügen und anpassen.'; }
+    catch { $('thanksStatus').textContent = text; }
+  }
+
+  // ------------------------------------------------ Nachspüren (Savoring)
+  let savorT = null;
+  function savor() {
+    if (savorT) return;
+    let s = 30; $('savorBar').hidden = false; $('savorGo').disabled = true;
+    const fill = $('savorFill'); fill.style.width = '0'; requestAnimationFrame(() => { fill.style.width = (100 / 30) + '%'; });
+    $('savorText').textContent = 'Augen zu. Denk an den Moment – wo warst du, wer war da, wie hat es sich angefühlt?';
+    savorT = setInterval(() => {
+      s--; fill.style.width = ((30 - s + 1) / 30 * 100) + '%';
+      if (s === 15) $('savorText').textContent = 'Bleib noch kurz dabei. Wo spürst du es im Körper?';
+      if (s <= 0) { clearInterval(savorT); savorT = null; $('savorText').textContent = 'Schön. 🙏'; $('savorGo').hidden = true; try { navigator.vibrate?.(40); } catch { /* egal */ } }
+    }, 1000);
+  }
+
+  // ------------------------------------------------ Verlauf
   function renderHistory() {
     const q = $('q').value.trim().toLowerCase();
-    const list = entries.filter((e) => e.items?.length && (!q || e.items.some((t) => t.toLowerCase().includes(q))));
+    const match = (e) => !q || e.items.some((t) => t.toLowerCase().includes(q)) || (e.why || '').toLowerCase().includes(q) || (e.people || []).some((p) => p.toLowerCase().includes(q));
+    const list = filled().filter(match);
     const hi = (t) => { const s = esc(t); if (!q) return s; const i = t.toLowerCase().indexOf(q); return i < 0 ? s : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length)); };
-    $('count').textContent = `${entries.filter((e) => e.items?.length).length} Tage`;
+    $('count').textContent = `${filled().length} Tage`;
     if (!list.length) { $('history').innerHTML = `<p class="empty">${q ? 'Nichts gefunden.' : 'Noch keine Einträge – fang heute an.'}</p>`; return; }
     let html = '', mon = '';
     for (const e of list) {
@@ -234,34 +385,45 @@ mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
       if (m !== mon) { html += `<div class="month">${m}</div>`; mon = m; }
       const editable = e.on_date === today() || e.on_date === addDays(today(), -1);
       html += `<div class="entry"><div class="row"><span class="label">${esc(dateDe(e.on_date))}</span>${editable ? `<button class="edit" type="button" data-edit="${e.on_date === today() ? 0 : 1}">Bearbeiten</button>` : ''}</div>
-        <ul>${e.items.map((t) => `<li>${hi(t)}</li>`).join('')}</ul></div>`;
+        <ul>${e.items.map((t) => `<li>${hi(t)}</li>`).join('')}</ul>
+        ${e.why ? `<p class="why">${hi(e.why)}</p>` : ''}
+        ${e.people?.length ? `<div class="chips">${e.people.map((p) => `<span class="chip static">${hi(p)}</span>`).join('')}</div>` : ''}</div>`;
     }
     $('history').innerHTML = html;
   }
   const renderAll = () => { renderForm(); renderStats(); renderHistory(); };
 
   async function load() {
-    const { data, error } = await sb.from('gratitude').select('on_date, items, updated_at').order('on_date', { ascending: false });
+    const { data, error } = await sb.from('gratitude').select('on_date, items, why, people, updated_at').order('on_date', { ascending: false });
     if (error) { $('status').textContent = 'Laden hat nicht geklappt: ' + error.message; return; }
     entries = data || [];
     renderAll();
   }
 
   async function save() {
-    const items = [...document.querySelectorAll('#items textarea')].map((t) => t.value.trim()).filter(Boolean);
+    if ($('pin').value.trim()) addPerson($('pin').value, false);
+    const f = readForm();
+    const items = f.items.map((t) => t.trim()).filter(Boolean);
+    const why = f.why.trim(); // bleibt erhalten, auch wenn im Schnellmodus ausgeblendet
     if (!items.length) { $('status').className = 'status'; $('status').textContent = 'Schreib mindestens eine Sache auf – ein Wort reicht.'; return; }
     $('save').disabled = true; $('status').textContent = 'Speichert …';
-    const { error } = await sb.from('gratitude').upsert({ user_id: user.id, on_date: target(), items, updated_at: new Date().toISOString() }, { onConflict: 'user_id,on_date' });
+    const { error } = await sb.from('gratitude').upsert({ user_id: user.id, on_date: target(), items, why: why || null, people: picked, updated_at: new Date().toISOString() }, { onConflict: 'user_id,on_date' });
     $('save').disabled = false;
     if (error) { $('status').className = 'status'; $('status').textContent = 'Speichern hat nicht geklappt: ' + error.message; return; }
     await load();
+    $('status').className = 'status ok';
     $('status').textContent = `Danke. ${items.length} ${items.length === 1 ? 'Ding' : 'Dinge'} festgehalten ✓`;
+    $('savor').hidden = false; $('savorGo').hidden = false; $('savorGo').disabled = false; $('savorBar').hidden = true;
+    $('savorText').textContent = 'Magst du es noch 30 Sekunden nachwirken lassen? Augen zu, an den Moment denken, spüren, wie er sich angefühlt hat.';
   }
 
   // ------------------------------------------------ Ereignisse
   document.addEventListener('click', (ev) => {
     const d = ev.target.closest('[data-day]');
     if (d) { if (dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return; day = +d.dataset.day; renderForm(); return; }
+    const md = ev.target.closest('[data-mode]');
+    if (md) { if (md.dataset.mode === mode) return; const f = readForm(); mode = md.dataset.mode; ls.set('dk-mode', mode); drawForm(f.items, f.why); return; }
+    if (ev.target.closest('#focusNext')) { focusI++; $('focusText').textContent = focusPrompt(); const t = $('items').querySelector('textarea'); if (t) t.placeholder = focusPrompt(); return; }
     if (ev.target.closest('#add')) {
       const n = document.querySelectorAll('#items .item').length; if (n >= MAX) return;
       $('items').insertAdjacentHTML('beforeend', itemHTML(n, '')); renumber();
@@ -269,12 +431,18 @@ mark{background:var(--lime);color:#0e0e10;border-radius:4px;padding:0 2px}
     }
     const rm = ev.target.closest('[data-rm]');
     if (rm) { ev.preventDefault(); if (rm.parentElement.querySelector('textarea').value.trim()) dirty = true; rm.parentElement.remove(); renumber(); return; }
+    const pc = ev.target.closest('[data-person]');
+    if (pc) { const n = pc.dataset.person; const i = picked.findIndex((p) => p.toLowerCase() === n.toLowerCase()); if (i >= 0) picked.splice(i, 1); else picked.push(n); dirty = true; pc.setAttribute('aria-pressed', String(i < 0)); return; }
     if (ev.target.closest('#tipBtn')) { showTip(false); return; }
     if (ev.target.closest('#tipNext')) { showTip(true); return; }
+    if (ev.target.closest('#savorGo')) { savor(); return; }
+    const th = ev.target.closest('[data-thanks]');
+    if (th) { const a = th.dataset.thanks; if (a === 'send') sendThanks(); else if (a === 'done') { ls.set(monthKey(), '1'); renderThanks(); } else { thanksSkip++; renderThanks(); } return; }
     const e = ev.target.closest('[data-edit]');
     if (e) { day = +e.dataset.edit; renderForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('items').querySelector('textarea')?.focus(); }
   });
-  document.addEventListener('input', (ev) => { if (ev.target.matches('#items textarea')) { dirty = true; $('status').className = 'status'; $('status').textContent = ''; } if (ev.target.id === 'q') renderHistory(); });
+  document.addEventListener('keydown', (ev) => { if (ev.target.id === 'pin' && (ev.key === 'Enter' || ev.key === ',')) { ev.preventDefault(); addPerson(ev.target.value); } });
+  document.addEventListener('input', (ev) => { if (ev.target.matches('#items textarea, #why')) { dirty = true; $('status').className = 'status'; $('status').textContent = ''; } if (ev.target.id === 'q') renderHistory(); });
   $('save').addEventListener('click', save);
   window.addEventListener('beforeunload', (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
 
