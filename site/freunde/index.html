@@ -59,7 +59,18 @@ textarea{resize:vertical;min-height:104px;line-height:1.5}
 .key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .key i{display:inline-block;width:12px;height:12px;border-radius:99px;border:1.5px solid #0e0e10;margin-right:6px;vertical-align:-1px}
 .grp{font-size:13px;font-weight:700;color:var(--muted);margin-top:8px}
-.person{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:12px 0;cursor:pointer}
+.person{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line)}
+.pmain{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;border:0;background:none;padding:12px 0;cursor:pointer}
+.star{flex:none;border:0;background:none;width:44px;height:44px;margin-right:-10px;font-size:22px;line-height:1;color:var(--muted);cursor:pointer}
+.star[aria-pressed="true"]{color:var(--ink)}
+.find{position:relative;margin-bottom:18px;z-index:5}
+.find input{width:100%;border:0;border-radius:99px;background:var(--paper);padding:15px 22px;font-size:17px}
+.hits{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:6px 18px;max-height:min(440px,60vh);overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.16)}
+.hits .person:first-child{border-top:0}
+.hits p{padding:12px 0}
+.alts{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tools select{width:auto;border-radius:99px;padding:10px 16px;font-weight:600}
 .grp+.person{border-top:0}
 .ava{flex:none;width:42px;height:42px;border-radius:99px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#0e0e10;background:var(--pin)}
 .ava.fam,.pin.fam{border-radius:11px}
@@ -114,6 +125,10 @@ dialog label>*{color:var(--ink);font-weight:400}
     <a class="back" href="/">Family OS</a>
   </header>
 
+  <div class="find" role="search">
+    <input type="search" id="find" placeholder="Suchen: Name, Ort oder Stichwort" aria-label="Leute suchen" autocomplete="off" enterkeyhint="search">
+    <div class="hits" id="hits" hidden></div>
+  </div>
   <div class="grid">
   <section class="card" id="week" aria-label="Diese Woche"></section>
 
@@ -126,7 +141,7 @@ dialog label>*{color:var(--ink);font-weight:400}
 
   <section class="card" id="listcard" aria-labelledby="pTitle">
     <div class="row"><h2 id="pTitle">Alle auf einen Blick</h2><span class="muted" id="pcount"></span></div>
-    <div><div class="seg" role="group" aria-label="Wen anzeigen" id="filter"><button type="button" data-filter="">Alle</button><button type="button" data-filter="friend">Freunde</button><button type="button" data-filter="family">Familie</button></div></div>
+    <div class="tools"><div class="seg" role="group" aria-label="Wen anzeigen" id="filter"><button type="button" data-filter="">Alle</button><button type="button" data-filter="friend">Freunde</button><button type="button" data-filter="family">Familie</button></div><select id="sort" aria-label="Sortierung"><option value="place">Nach Ort</option><option value="old">Am längsten her</option><option value="az">A bis Z</option><option value="star">Nur mit Stern</option></select></div>
     <div id="list"></div>
   </section>
 
@@ -162,7 +177,8 @@ dialog label>*{color:var(--ink);font-weight:400}
   const ASK = ['Wen in Mannheim und Umgebung siehst du zu selten?', 'Wer wohnt woanders in Deutschland und fehlt dir?', 'Wer lebt im Ausland?', 'Bei wem sagt ihr seit Jahren „wir müssen uns mal wieder sehen“?', 'Wer war dir früher sehr nah?', 'Über wessen Nachricht würdest du dich heute richtig freuen?'];
   const ASKF = ['Mit wem aus der Familie sprichst du zu selten?', 'Wer aus der Verwandtschaft wohnt weiter weg?', 'Wer würde sich über einen Anruf richtig freuen?', 'Wen siehst du nur auf Familienfeiern?'];
   const isFam = (p) => p.grp === 'family';
-  let filter = '', addGrp = 'friend';
+  let filter = '', addGrp = 'friend', sort = 'place', alts = []; const more = new Set();
+  const MAX = 8; // so viele pro Ortsgruppe, bevor „Alle zeigen“ kommt
   const shown = () => people.filter((p) => !filter || p.grp === filter);
   let sb, user, people = [], week = null, map, layer, fitted = false, ask = 0, toastTimer;
 
@@ -193,12 +209,17 @@ dialog label>*{color:var(--ink);font-weight:400}
   // ------------------------------------------------ Diese Woche
   const fallbackText = (p) => `Hey ${first(p)}, musste gerade an dich denken. Wie geht's dir?`;
   const waLink = (t) => 'https://wa.me/?text=' + encodeURIComponent(t);
+  const altHtml = (t) => alts.length ? `<div class="alts"><span class="muted">${t}</span><div class="btns">${alts.map((p) => `<button type="button" class="ghost" data-pick="${p.id}">${p.star ? '★ ' : ''}${esc(p.name)}</button>`).join('')}</div></div>` : '';
+  async function pick(id) {
+    await db(sb.from('sc_weeks').update({ person_id: id, message: null, status: 'open' }).eq('week_start', week.week_start).eq('user_id', user.id));
+    await load(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   function renderWeek() {
     const el = $('week'), p = week && people.find((x) => x.id === week.person_id);
     if (!people.length) { el.innerHTML = '<h2>Leg los mit drei Leuten</h2><p class="muted">Nimm unten die ersten Namen dazu. Ab dann schlägt dir die App jede Woche eine Person vor.</p>'; return; }
     if (!p) { el.innerHTML = '<h2>Diese Woche ist niemand dran</h2><p class="muted">Du bist mit allen gut in Kontakt.</p>'; return; }
     if (week.status !== 'open') {
-      el.innerHTML = `<h2>${week.status === 'done' ? `${esc(first(p))} ist abgehakt ✓` : `${esc(first(p))} kommt später wieder`}</h2><p class="muted">Mehr muss diese Woche nicht sein.</p><div><button type="button" class="ghost" data-new>Noch jemand</button></div>`; return;
+      el.innerHTML = `<h2>${week.status === 'done' ? `${esc(first(p))} ist abgehakt ✓` : `${esc(first(p))} kommt später wieder`}</h2><p class="muted">Mehr muss diese Woche nicht sein.</p>${altHtml('Magst du noch jemandem schreiben?')}`; return;
     }
     el.innerHTML = `<div><p class="muted">Diese Woche${isFam(p) ? ' aus der Familie' : ''}</p><p class="who">${esc(p.name)}</p><p class="muted">${esc([place(p), 'zuletzt: ' + ago(p.last_contact)].filter(Boolean).join(' · '))}</p></div>
       ${p.plan ? `<p class="plan"><b>Vorhaben:</b> ${esc(p.plan)}</p>` : ''}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}
@@ -206,7 +227,7 @@ dialog label>*{color:var(--ink);font-weight:400}
       <div class="btns"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer">In WhatsApp öffnen</a></div>
       <p class="muted">Schon passiert?</p>
       <div class="btns"><button type="button" class="ghost" data-log="message">Geschrieben</button><button type="button" class="ghost" data-log="call">Telefoniert</button><button type="button" class="ghost" data-log="met">Getroffen</button></div>
-      <div class="btns" style="gap:18px"><button type="button" class="link quiet" data-later>Später</button><button type="button" class="link quiet" data-rarer>Seltener vorschlagen</button></div>`;
+      <div class="btns" style="gap:18px"><button type="button" class="link quiet" data-later>Später</button><button type="button" class="link quiet" data-rarer>Seltener vorschlagen</button></div>${altHtml('Oder lieber jemand anderes?')}`;
     const upd = () => { $('wa').href = waLink($('msg').value); }; $('msg').addEventListener('input', upd); upd();
   }
   async function setWeek(p, status) { if (week && week.person_id === p.id) await db(sb.from('sc_weeks').update({ status }).eq('week_start', week.week_start).eq('user_id', user.id)); }
@@ -288,11 +309,43 @@ dialog label>*{color:var(--ink);font-weight:400}
     document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === filter));
     $('pcount').textContent = all.length ? String(all.length) : '';
     if (!all.length) { $('list').innerHTML = `<p class="muted">${filter === 'family' ? 'Noch niemand aus der Familie da.' : 'Noch niemand da.'}</p>`; return; }
-    const g = { 'In der Nähe': [], 'In Deutschland': [], 'Im Ausland': [], 'Ort fehlt': [], 'Pausiert': [] };
-    for (const p of all) g[p.paused ? 'Pausiert' : near(p) ? 'In der Nähe' : isDE(p) ? 'In Deutschland' : p.country ? 'Im Ausland' : 'Ort fehlt'].push(p);
-    $('list').innerHTML = Object.entries(g).filter(([, v]) => v.length).map(([k, v]) => `<div class="grp">${k}</div>` + v.map((p) =>
-      `<button type="button" class="person" data-open="${p.id}"><span class="ava${isFam(p) ? ' fam' : ''}" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>`).join('')).join('')
-      + (people.length > 20 && !filter ? '<p class="muted" style="margin-top:10px">Über 20 Leute: Bei einer Person pro Woche kommen nicht mehr alle im gewünschten Rhythmus dran.</p>' : '');
+    let g;
+    if (sort === 'place') {
+      g = { 'In der Nähe': [], 'In Deutschland': [], 'Im Ausland': [], 'Ort fehlt': [], 'Pausiert': [] };
+      for (const p of all) g[p.paused ? 'Pausiert' : near(p) ? 'In der Nähe' : isDE(p) ? 'In Deutschland' : p.country ? 'Im Ausland' : 'Ort fehlt'].push(p);
+    } else {
+      const v = all.filter((p) => sort !== 'star' || p.star);
+      if (sort === 'old') v.sort((a, b) => (a.last_contact || '').localeCompare(b.last_contact || ''));
+      g = { '': v };
+    }
+    const html = Object.entries(g).filter(([, v]) => v.length).map(([k, v]) => {
+      const cut = !more.has(sort + k) && v.length > MAX + 2, lim = k ? MAX : 20, list = cut && v.length > lim + 2 ? v.slice(0, lim) : v;
+      return (k ? `<div class="grp">${k} · ${v.length}</div>` : '') + list.map(row).join('') + (list.length < v.length ? `<button type="button" class="link" data-more="${esc(sort + k)}">Alle ${v.length} zeigen</button>` : '');
+    }).join('');
+    $('list').innerHTML = (html || '<p class="muted">Noch niemand mit Stern. Tipp bei einer Person auf ☆.</p>')
+      + (people.length > 12 && !people.some((p) => p.star) && sort !== 'star' ? '<p class="muted" style="margin-top:12px">Tipp: Markiere mit ☆, wer dir besonders wichtig ist. Diese Leute schlägt dir die App öfter vor.</p>' : '');
+  }
+  const row = (p) => `<div class="person"><button type="button" class="pmain" data-open="${p.id}"><span class="ava${isFam(p) ? ' fam' : ''}" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>
+    <button type="button" class="star" data-star="${p.id}" aria-pressed="${p.star}" aria-label="${esc(p.name)} ist besonders wichtig">${p.star ? '★' : '☆'}</button></div>`;
+  async function star(id) {
+    const p = people.find((x) => x.id === id); p.star = !p.star; renderList(); renderHits();
+    try { await db(sb.from('sc_people').update({ star: p.star }).eq('id', id)); } catch (e) { p.star = !p.star; renderList(); renderHits(); throw e; }
+    alts = await db(sb.rpc('sc_candidates', { p_limit: 3 })); if (!document.activeElement || document.activeElement.id !== 'msg') renderWeek();
+  }
+
+  // ------------------------------------------------ Suche
+  const fold = (t) => String(t ?? '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function search(q) {
+    const w = fold(q).split(/\s+/).filter(Boolean);
+    return people.map((p) => {
+      const n = fold(p.name), all = fold([p.name, p.city, p.country, p.note, p.plan, isFam(p) ? 'familie' : 'freunde'].join(' '));
+      return w.every((x) => all.includes(x)) ? [n.startsWith(w[0]) ? 0 : n.includes(w[0]) ? 1 : 2, p] : null;
+    }).filter(Boolean).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).map((x) => x[1]);
+  }
+  function renderHits() {
+    const q = $('find').value.trim(), el = $('hits'); el.hidden = !q; if (!q) return;
+    const v = search(q);
+    el.innerHTML = v.length ? v.slice(0, 30).map(row).join('') : `<p><span class="muted">Niemand gefunden.</span> <button type="button" class="link" data-addname>„${esc(q)}“ dazunehmen</button></p>`;
   }
 
   // ------------------------------------------------ Person
@@ -360,14 +413,20 @@ dialog label>*{color:var(--ink);font-weight:400}
   async function load() {
     people = await db(sb.from('sc_people').select('*').order('name'));
     week = people.length ? (await db(sb.rpc('sc_week')))[0] || null : null;
-    renderWeek(); renderList(); initMap(); renderPins();
+    alts = people.length ? await db(sb.rpc('sc_candidates', { p_limit: 3 })) : [];
+    renderWeek(); renderList(); renderHits(); initMap(); renderPins();
     if (!map) $('mapcard').hidden = true;
     if (!fitted) { fitted = true; fitAll(); }
   }
 
   // ------------------------------------------------ Ereignisse
   document.addEventListener('click', async (ev) => {
-    const t = ev.target.closest('[data-open],[data-log],[data-later],[data-rarer],[data-new],[data-view]'); if (!t) return;
+    const t = ev.target.closest('[data-open],[data-log],[data-later],[data-rarer],[data-pick],[data-view],[data-star],[data-more],[data-addname]');
+    if (!ev.target.closest('.find')) $('hits').hidden = true;
+    if (!t) return;
+    if (t.dataset.star) return star(t.dataset.star);
+    if (t.dataset.more) { more.add(t.dataset.more); return renderList(); }
+    if ('addname' in t.dataset) { $('add').value = $('find').value.trim() + ', '; $('find').value = ''; renderHits(); $('addbtn').disabled = false; $('add').scrollIntoView({ block: 'center' }); $('add').focus(); return; }
     if (t.dataset.open) return open(t.dataset.open);
     if (t.dataset.view) { if (!map) return; return t.dataset.view === 'home' ? map.setView([HOME.lat, HOME.lng], 10) : fitAll(); }
     t.disabled = true;
@@ -376,7 +435,7 @@ dialog label>*{color:var(--ink);font-weight:400}
       if (t.dataset.log) await log(p, t.dataset.log);
       else if ('later' in t.dataset) await later(p);
       else if ('rarer' in t.dataset) await rarer(p);
-      else if ('new' in t.dataset) { const old = week.person_id; week = (await db(sb.rpc('sc_week', { p_new: true })))[0] || week; if (week.person_id === old) toast('Gerade ist sonst niemand dran.'); renderWeek(); }
+      else if (t.dataset.pick) await pick(t.dataset.pick);
     } finally { t.disabled = false; }
   });
   $('add').addEventListener('input', () => { $('addbtn').disabled = !$('add').value.trim(); });
@@ -385,12 +444,19 @@ dialog label>*{color:var(--ink);font-weight:400}
   $('addgrp').addEventListener('click', (e) => { const b = e.target.closest('[data-addgrp]'); if (b) setAddGrp(b.dataset.addgrp); });
   $('filter').addEventListener('click', (e) => { const b = e.target.closest('[data-filter]'); if (b) { filter = b.dataset.filter; renderList(); renderPins(); fitAll(); } });
 
+  $('sort').addEventListener('change', (e) => { sort = e.target.value; renderList(); });
+  $('find').addEventListener('input', renderHits);
+  $('find').addEventListener('focus', renderHits);
+  $('find').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.target.value = ''; renderHits(); } if (e.key === 'Enter') { const v = search(e.target.value); if (e.target.value.trim() && v.length) open(v[0].id); } });
+  document.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !$('dlg').open) { e.preventDefault(); $('find').focus(); } });
+
   // Knöpfe aus der Wochenmail: /freunde/#erledigt=<id>, #spaeter=<id>
   async function fromMail() {
-    const m = location.hash.match(/^#(erledigt|spaeter)=([0-9a-f-]{36})$/); if (!m) return;
+    const m = location.hash.match(/^#(erledigt|spaeter|wer)=([0-9a-f-]{36})$/); if (!m) return;
     history.replaceState(null, '', location.pathname);
     const p = people.find((x) => x.id === m[2]); if (!p) return;
     if (m[1] === 'spaeter') return later(p);
+    if (m[1] === 'wer') return week && pick(p.id);
     if (p.last_contact === today()) return toast(`${first(p)} ist heute schon eingetragen.`);
     return log(p, 'message');
   }
@@ -425,7 +491,7 @@ dialog label>*{color:var(--ink);font-weight:400}
     await script('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH').catch(() => {}); // ohne Karte geht der Rest trotzdem
     sb = window.supabase.createClient(URL_, KEY);
     let entered = false;
-    const go = (session) => { if (!entered && session) { entered = true; if (/^#(erledigt|spaeter)=/.test(pendingHash) && !location.hash) history.replaceState(null, '', location.pathname + pendingHash); enter(session); } };
+    const go = (session) => { if (!entered && session) { entered = true; if (/^#(erledigt|spaeter|wer)=/.test(pendingHash) && !location.hash) history.replaceState(null, '', location.pathname + pendingHash); enter(session); } };
     sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN') setTimeout(() => go(session), 0); });
     const { data } = await sb.auth.getSession();
     if (data.session) go(data.session); else showLogin();
