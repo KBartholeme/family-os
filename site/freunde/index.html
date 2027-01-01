@@ -84,6 +84,7 @@ textarea{resize:vertical;min-height:104px;line-height:1.5}
 .q{background:var(--soft);border-radius:18px;padding:14px 16px;display:flex;justify-content:space-between;gap:12px;align-items:center}
 dialog{border:0;border-radius:28px;background:var(--paper);color:var(--ink);padding:22px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+#d_title:focus{outline:none}
 dialog form{display:flex;flex-direction:column;gap:12px}
 dialog label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}
 dialog label>*{color:var(--ink);font-weight:400}
@@ -367,13 +368,13 @@ dialog label>*{color:var(--ink);font-weight:400}
     const p = people.find((x) => x.id === id); if (!p) return;
     const hist = await db(sb.from('sc_contacts').select('id, on_date, kind, note').eq('person_id', id).order('on_date', { ascending: false }).limit(8));
     const opts = RHYTHM.some(([d]) => d === p.rhythm_days) ? RHYTHM : [...RHYTHM, [p.rhythm_days, `alle ${p.rhythm_days} Tage`]];
-    $('dlg').innerHTML = `<form method="dialog"><div class="row"><h2>${esc(p.name)}</h2><button type="button" class="link quiet" data-close>Schließen</button></div>
+    $('dlg').innerHTML = `<form method="dialog"><div class="row"><h2 id="d_title" tabindex="-1" autofocus>${esc(p.name)}</h2><button type="button" class="link quiet" data-close>Schließen</button></div>
       <div class="btns"><button type="button" class="ghost" data-dlog="message">Geschrieben</button><button type="button" class="ghost" data-dlog="call">Telefoniert</button><button type="button" class="ghost" data-dlog="met">Getroffen</button></div>
       <label>Notiz dazu (optional)<input class="in" id="d_ln" maxlength="500"></label>
       ${hist.length ? `<ul class="hist">${hist.map((h) => `<li><span>${esc(h.on_date.split('-').reverse().join('.'))} · ${KIND[h.kind]}${h.note ? `<br><span class="muted">${esc(h.note)}</span>` : ''}</span><button type="button" class="link quiet" data-dh="${h.id}">Entfernen</button></li>`).join('')}</ul>` : ''}
       <label>Name<input class="in" id="d_name" required maxlength="120" value="${esc(p.name)}"></label>
       <div class="two"><label>Ort<input class="in" id="d_city" value="${esc(p.city)}"></label><label>Land<input class="in" id="d_country" value="${esc(p.country)}"></label></div>
-      <div class="two"><label>Geburtstag<input class="in" id="d_bd" value="${esc(bdShow(p.birthday))}" placeholder="14.03. oder 14.03.1985"></label><label>Handy<input class="in" id="d_ph" type="tel" value="${p.phone ? '+' + esc(p.phone) : ''}" placeholder="+49 …"></label></div>
+      <div class="two"><label>Geburtstag<input class="in" id="d_bd" value="${esc(bdShow(p.birthday))}" placeholder="14.03."></label><label>Handy<input class="in" id="d_ph" type="tel" value="${p.phone ? '+' + esc(p.phone) : ''}" placeholder="+49 …"></label></div>
       <label>Stichwort<input class="in" id="d_note" value="${esc(p.note)}" placeholder="Woher kennt ihr euch, was ist gerade los?"></label>
       <label>Vorhaben<input class="in" id="d_plan" value="${esc(p.plan)}" placeholder="z. B. im Sommer besuchen"></label>
       <label>Gruppe<select id="d_g"><option value="friend">Freunde</option><option value="family"${isFam(p) ? ' selected' : ''}>Familie</option></select></label>
@@ -404,6 +405,7 @@ dialog label>*{color:var(--ink);font-weight:400}
       } finally { if ($('d_save')) $('d_save').disabled = false; }
     };
     if (!d.open) d.showModal();
+    $('d_title').focus(); // sonst landet der Fokus auf „Schließen“ und zeigt dort einen Rahmen
   }
 
   // ------------------------------------------------ Dazunehmen
