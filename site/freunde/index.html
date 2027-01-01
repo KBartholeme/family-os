@@ -374,6 +374,7 @@ dialog label>*{color:var(--ink);font-weight:400}
     const own = await sb.rpc('sc_is_owner');
     if (own.error) { showLogin('Keine Verbindung', 'Die Freigabe konnte nicht geprüft werden. Bitte neu laden.', false); return; }
     if (!own.data) { showLogin('Nicht freigeschaltet', 'Dieser Bereich ist für dein Konto nicht freigeschaltet.', false); return; }
+    try { localStorage.setItem('apps.freunde', user.id); } catch {} // App-Umschalter zeigt „Freunde“ nur für dieses Konto
     const d = new Date();
     $('today').textContent = `${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
     $('login').hidden = true; $('wrap').hidden = false;
