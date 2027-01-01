@@ -117,7 +117,7 @@ dialog label>*{color:var(--ink);font-weight:400}
   <h2 id="ltitle">Anmelden</h2>
   <p class="muted" id="ltext">Mit deiner E-Mail-Adresse, gleicher Zugang wie bei Family OS. Du bekommst einen Link, ein Klick darauf meldet dich an.</p>
   <form id="lform"><input type="email" id="lmail" placeholder="name@beispiel.de" autocomplete="email" required aria-label="E-Mail"><button class="btn" type="submit">Link schicken</button></form>
-  <form id="pform" hidden><p class="muted" style="flex:1 1 100%"><b>Dann so:</b> In der Mail lange auf den Link drücken, „Link kopieren“ wählen und hier einsetzen. Den Link nicht antippen, er gilt nur einmal.</p><input type="text" id="plink" placeholder="Link einsetzen" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-label="Link aus der Mail"><button class="btn" type="submit">Anmelden</button></form>
+  <a class="back" id="lback" href="/" hidden style="align-self:flex-start;background:var(--bg)">Zurück zu Family OS</a>
 </div>
 
 <div class="wrap" id="wrap" hidden>
@@ -482,31 +482,18 @@ dialog label>*{color:var(--ink);font-weight:400}
 
   // ------------------------------------------------ Anmeldung (gleicher Zugang wie Family OS, aber engere Freigabe)
   const pendingHash = location.hash;
-  const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  function showLogin(title, text, form = true) { $('wrap').hidden = true; $('login').hidden = false; $('lform').hidden = !form; if (title) $('ltitle').textContent = title; if (text) $('ltext').textContent = text; }
+  function showLogin(title, text, form = true) { $('wrap').hidden = true; $('login').hidden = false; $('lform').hidden = !form; $('lback').hidden = form; if (title) $('ltitle').textContent = title; if (text) $('ltext').textContent = text; }
   $('lform').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const email = $('lmail').value.trim();
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
-    if (!error && STANDALONE) { $('ltext').textContent = `Mail ist unterwegs an ${email}.`; $('pform').hidden = false; return; }
     $('ltext').textContent = error ? 'Das hat nicht geklappt: ' + error.message : `Link ist unterwegs an ${email}. Mail auf diesem Gerät öffnen und den Link antippen.`;
-  });
-  // Vom iPhone-Homescreen gestartet hat die App einen eigenen Speicher: Ein angetippter Link würde nur Safari anmelden.
-  // Deshalb lässt sich der Link aus der Mail hier einsetzen.
-  $('pform').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    let u = null; try { u = new URL($('plink').value.trim()); } catch {}
-    const token_hash = u && u.origin === URL_ && u.pathname.endsWith('/verify') ? u.searchParams.get('token') : null;
-    if (!token_hash) { $('ltext').textContent = 'Das ist nicht der Link aus der Anmelde-Mail. Bitte nochmal kopieren.'; return; }
-    const { error } = await sb.auth.verifyOtp({ token_hash, type: u.searchParams.get('type') || 'email' });
-    if (error) $('ltext').textContent = 'Der Link ist abgelaufen oder schon benutzt. Bitte oben einen neuen schicken.';
   });
   async function enter(session) {
     user = session.user;
     const own = await sb.rpc('sc_is_owner');
     if (own.error) { showLogin('Keine Verbindung', 'Die Freigabe konnte nicht geprüft werden. Bitte neu laden.', false); return; }
-    if (!own.data) { showLogin('Nicht freigeschaltet', 'Dieser Bereich ist für dein Konto nicht freigeschaltet.', false); return; }
-    try { localStorage.setItem('apps.freunde', user.id); } catch {} // App-Umschalter zeigt „Freunde“ nur für dieses Konto
+    if (!own.data) { showLogin('Nur für André', 'Diese App ist privat. Mit deinem Konto kannst du sie nicht öffnen.', false); return; }
     const d = new Date();
     $('today').textContent = `${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
     $('login').hidden = true; $('wrap').hidden = false;

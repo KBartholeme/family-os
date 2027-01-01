@@ -109,8 +109,6 @@
     if (error) { showLogin('Keine Verbindung', 'Daten konnten nicht geladen werden: ' + error.message); return; }
     data.forEach((r) => { cache[r.key] = { data: r.data, version: r.version }; });
     await loadKasse();
-    // Private Freunde-App: Menüpunkt nur zeigen, wenn die Datenbank das Konto freigibt
-    try { const f = await sb.rpc('sc_is_owner'); window.FOS_FRIENDS = f.data === true; if (window.FOS_FRIENDS) localStorage.setItem('apps.freunde', session.user.id); } catch (e) { window.FOS_FRIENDS = false; }
     let prefUser = null, prefLang = null;
     try { prefUser = localStorage.getItem('fom.pref.user'); prefLang = localStorage.getItem('fom.pref.lang'); } catch (e) {}
     window.FOM_USER = prefUser || (/natalia/i.test(me) ? 'Natalia' : 'André');
