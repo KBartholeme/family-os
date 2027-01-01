@@ -6,8 +6,8 @@
 <title>Meine Leute</title>
 <meta name="theme-color" content="#e9e7e8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121113" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meine Leute">
@@ -117,6 +117,7 @@ dialog label>*{color:var(--ink);font-weight:400}
   <h2 id="ltitle">Anmelden</h2>
   <p class="muted" id="ltext">Mit deiner E-Mail-Adresse, gleicher Zugang wie bei Family OS. Du bekommst einen Link, ein Klick darauf meldet dich an.</p>
   <form id="lform"><input type="email" id="lmail" placeholder="name@beispiel.de" autocomplete="email" required aria-label="E-Mail"><button class="btn" type="submit">Link schicken</button></form>
+  <form id="pform" hidden><p class="muted" style="flex:1 1 100%"><b>Dann so:</b> In der Mail lange auf den Link drücken, „Link kopieren“ wählen und hier einsetzen. Den Link nicht antippen, er gilt nur einmal.</p><input type="text" id="plink" placeholder="Link einsetzen" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-label="Link aus der Mail"><button class="btn" type="submit">Anmelden</button></form>
 </div>
 
 <div class="wrap" id="wrap" hidden>
@@ -481,12 +482,24 @@ dialog label>*{color:var(--ink);font-weight:400}
 
   // ------------------------------------------------ Anmeldung (gleicher Zugang wie Family OS, aber engere Freigabe)
   const pendingHash = location.hash;
+  const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   function showLogin(title, text, form = true) { $('wrap').hidden = true; $('login').hidden = false; $('lform').hidden = !form; if (title) $('ltitle').textContent = title; if (text) $('ltext').textContent = text; }
   $('lform').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const email = $('lmail').value.trim();
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
+    if (!error && STANDALONE) { $('ltext').textContent = `Mail ist unterwegs an ${email}.`; $('pform').hidden = false; return; }
     $('ltext').textContent = error ? 'Das hat nicht geklappt: ' + error.message : `Link ist unterwegs an ${email}. Mail auf diesem Gerät öffnen und den Link antippen.`;
+  });
+  // Vom iPhone-Homescreen gestartet hat die App einen eigenen Speicher: Ein angetippter Link würde nur Safari anmelden.
+  // Deshalb lässt sich der Link aus der Mail hier einsetzen.
+  $('pform').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    let u = null; try { u = new URL($('plink').value.trim()); } catch {}
+    const token_hash = u && u.origin === URL_ && u.pathname.endsWith('/verify') ? u.searchParams.get('token') : null;
+    if (!token_hash) { $('ltext').textContent = 'Das ist nicht der Link aus der Anmelde-Mail. Bitte nochmal kopieren.'; return; }
+    const { error } = await sb.auth.verifyOtp({ token_hash, type: u.searchParams.get('type') || 'email' });
+    if (error) $('ltext').textContent = 'Der Link ist abgelaufen oder schon benutzt. Bitte oben einen neuen schicken.';
   });
   async function enter(session) {
     user = session.user;
