@@ -213,15 +213,9 @@ dialog label>*{color:var(--ink);font-weight:400}
     if (week.status !== 'open') {
       el.innerHTML = `<h2>${week.status === 'done' ? `${esc(first(p))} ist abgehakt ✓` : `${esc(first(p))} kommt später wieder`}</h2><p class="muted">Mehr muss diese Woche nicht sein.</p><div><button type="button" class="ghost" data-new>Noch jemand</button></div>`; return;
     }
-<<<<<<< HEAD
-    el.innerHTML = `<div><p class="muted">Diese Woche</p><p class="who">${esc(p.name)}</p><p class="muted">${esc([place(p), 'zuletzt: ' + ago(p.last_contact)].filter(Boolean).join(' · '))}</p></div>
+    el.innerHTML = `<div><p class="muted">Diese Woche${isFam(p) ? ' aus der Familie' : ''}</p><p class="who">${esc(p.name)}</p><p class="muted">${esc([place(p), 'zuletzt: ' + ago(p.last_contact)].filter(Boolean).join(' · '))}</p></div>
       ${bdIn(p) != null && bdIn(p) <= 7 ? `<p class="plan">🎂 <b>${esc(first(p))}</b> ${bdText(bdIn(p))}</p>` : ''}${p.plan ? `<p class="plan"><b>Vorhaben:</b> ${esc(p.plan)}</p>` : ''}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}
       <textarea id="msg" aria-label="Nachricht">${esc(week.message || (bdIn(p) === 0 ? `Alles Gute zum Geburtstag, ${first(p)}! 🎉 Ich hoffe, du hast einen richtig schönen Tag.` : fallbackText(p)))}</textarea>
-=======
-    el.innerHTML = `<div><p class="muted">Diese Woche${isFam(p) ? ' aus der Familie' : ''}</p><p class="who">${esc(p.name)}</p><p class="muted">${esc([place(p), 'zuletzt: ' + ago(p.last_contact)].filter(Boolean).join(' · '))}</p></div>
-      ${p.plan ? `<p class="plan"><b>Vorhaben:</b> ${esc(p.plan)}</p>` : ''}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}
-      <textarea id="msg" aria-label="Nachricht">${esc(week.message || fallbackText(p))}</textarea>
->>>>>>> origin/main
       <div class="btns"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer">In WhatsApp öffnen</a></div>
       <p class="muted">Schon passiert?</p>
       <div class="btns"><button type="button" class="ghost" data-log="message">Geschrieben</button><button type="button" class="ghost" data-log="call">Telefoniert</button><button type="button" class="ghost" data-log="met">Getroffen</button></div>
@@ -310,13 +304,8 @@ dialog label>*{color:var(--ink);font-weight:400}
     const g = { 'In der Nähe': [], 'In Deutschland': [], 'Im Ausland': [], 'Ort fehlt': [], 'Pausiert': [] };
     for (const p of all) g[p.paused ? 'Pausiert' : near(p) ? 'In der Nähe' : isDE(p) ? 'In Deutschland' : p.country ? 'Im Ausland' : 'Ort fehlt'].push(p);
     $('list').innerHTML = Object.entries(g).filter(([, v]) => v.length).map(([k, v]) => `<div class="grp">${k}</div>` + v.map((p) =>
-<<<<<<< HEAD
-      `<button type="button" class="person" data-open="${p.id}"><span class="ava" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([bdIn(p) != null && bdIn(p) <= 14 ? '🎂 ' + bdText(bdIn(p)) : '', p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>`).join('')).join('')
-      + (people.length > 20 ? '<p class="muted" style="margin-top:10px">Über 20 Leute: Bei einer Person pro Woche kommen nicht mehr alle im gewünschten Rhythmus dran.</p>' : '');
-=======
-      `<button type="button" class="person" data-open="${p.id}"><span class="ava${isFam(p) ? ' fam' : ''}" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>`).join('')).join('')
+      `<button type="button" class="person" data-open="${p.id}"><span class="ava${isFam(p) ? ' fam' : ''}" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([bdIn(p) != null && bdIn(p) <= 14 ? '🎂 ' + bdText(bdIn(p)) : '', p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>`).join('')).join('')
       + (people.length > 20 && !filter ? '<p class="muted" style="margin-top:10px">Über 20 Leute: Bei einer Person pro Woche kommen nicht mehr alle im gewünschten Rhythmus dran.</p>' : '');
->>>>>>> origin/main
   }
 
   // ------------------------------------------------ Person
@@ -345,15 +334,11 @@ dialog label>*{color:var(--ink);font-weight:400}
     };
     d.querySelector('form').onsubmit = async (ev) => {
       ev.preventDefault(); const v = (x) => $(x).value.trim() || null; if (!v('d_name')) return;
-<<<<<<< HEAD
-      const rec = { name: v('d_name'), city: v('d_city'), country: v('d_country'), note: v('d_note'), plan: v('d_plan'), rhythm_days: +$('d_r').value };
+      const rec = { name: v('d_name'), city: v('d_city'), country: v('d_country'), note: v('d_note'), plan: v('d_plan'), rhythm_days: +$('d_r').value, grp: $('d_g').value };
       for (const [f, k, parse, msg] of [['d_bd', 'birthday', bdParse, 'Bitte als 14.03. oder 14.03.1985 eingeben.'], ['d_ph', 'phone', phoneNorm, 'Bitte mit Ländervorwahl eingeben, z. B. +49 …']]) {
         const el = $(f); el.oninput = () => el.setCustomValidity(''); rec[k] = el.value.trim() ? parse(el.value) : null;
         if (el.value.trim() && !rec[k]) { el.setCustomValidity(msg); el.reportValidity(); return; }
       }
-=======
-      const rec = { name: v('d_name'), city: v('d_city'), country: v('d_country'), note: v('d_note'), plan: v('d_plan'), rhythm_days: +$('d_r').value, grp: $('d_g').value };
->>>>>>> origin/main
       $('d_save').disabled = true;
       try {
         if (rec.city !== p.city || rec.country !== p.country) {
