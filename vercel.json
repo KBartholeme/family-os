@@ -29,6 +29,11 @@
   ],
   "redirects": [
     {
+      "source": "/freunde",
+      "destination": "/freunde/",
+      "permanent": true
+    },
+    {
       "source": "/journal",
       "destination": "/journal/",
       "permanent": true
