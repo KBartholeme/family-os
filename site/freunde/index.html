@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Freunde</title>
+<meta name="theme-color" content="#e9e7e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121113" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Freunde">
+<script src="https://tools-hub-topaz-zeta.vercel.app/apps.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<style>
+/* Design wie Family OS: hellgrau, fast weiße Karten, Limette. */
+:root{--bg:#e9e7e8;--paper:#fafafa;--ink:#0e0e10;--muted:#5f5b60;--line:#dcd8db;--soft:#efedee;--lime:#dbfb5f;--a:#1f74bd;--display:"Outfit","Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme: dark){:root{--bg:#121113;--paper:#1d1c1f;--ink:#f4f3f4;--muted:#a8a4a9;--line:#343136;--soft:#2a282c;--a:#72b9f2}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Outfit",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(64px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.hl{display:flex;align-items:center;gap:12px;min-width:0}
+.label{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-weight:800;letter-spacing:-.035em;font-size:clamp(30px,6vw,44px);line-height:1;margin:2px 0 0}
+h1 .b{background:var(--lime);color:#0e0e10;border-radius:12px;padding:0 8px;margin-left:-2px}
+h2{font-weight:800;letter-spacing:-.02em;font-size:22px;margin:0}
+.back{flex:none;white-space:nowrap;color:var(--muted);text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;background:var(--paper)}
+.card{background:var(--paper);border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:14px;margin-bottom:18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+p{margin:0}
+.who{font-size:clamp(34px,8vw,48px);font-weight:800;letter-spacing:-.035em;line-height:1.05}
+.plan{background:var(--soft);border-radius:18px;padding:12px 16px}
+textarea,.in,select{width:100%;border:1.5px solid var(--line);border-radius:18px;background:var(--bg);padding:12px 16px;font-size:16px}
+textarea{resize:vertical;min-height:104px;line-height:1.5}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:99px;padding:12px 22px;background:var(--lime);color:#0e0e10;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:disabled{opacity:.45;cursor:default}
+.ghost{border:1.5px solid var(--line);background:transparent;border-radius:99px;padding:10px 18px;font-weight:700;cursor:pointer}
+.link{border:0;background:none;color:var(--a);font-weight:700;font-size:15px;cursor:pointer;padding:6px 0}
+.link.quiet{color:var(--muted)}
+#map{height:380px;border-radius:20px;background:var(--soft);z-index:0;font-family:inherit}
+#map .leaflet-tile-pane{filter:grayscale(1) contrast(.92) brightness(1.04)}
+@media (prefers-color-scheme: dark){#map .leaflet-tile-pane{filter:grayscale(1) invert(1) brightness(.85) contrast(.9)}}
+.pin{display:flex!important;align-items:center;justify-content:center;border-radius:99px;background:var(--pin,#dbfb5f);color:#0e0e10;border:2px solid #0e0e10;font-weight:800;font-size:13px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--paper);color:var(--ink)}
+.leaflet-popup-content-wrapper{border-radius:18px}
+.leaflet-popup-content{font-size:15px;margin:14px 18px}
+.leaflet-popup-content button{display:block;text-align:left}
+.leaflet-container a.leaflet-popup-close-button{color:var(--muted)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:99px;border:1.5px solid #0e0e10;margin-right:6px;vertical-align:-1px}
+.grp{font-size:13px;font-weight:700;color:var(--muted);margin-top:8px}
+.person{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:12px 0;cursor:pointer}
+.grp+.person{border-top:0}
+.ava{flex:none;width:42px;height:42px;border-radius:99px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#0e0e10;background:var(--pin)}
+.person .n{font-weight:700;display:block}
+.person .m{font-size:14px;color:var(--muted);display:block;overflow-wrap:anywhere}
+.person .t{min-width:0;flex:1}
+.q{background:var(--soft);border-radius:18px;padding:14px 16px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+dialog{border:0;border-radius:28px;background:var(--paper);color:var(--ink);padding:22px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{display:flex;flex-direction:column;gap:12px}
+dialog label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}
+dialog label>*{color:var(--ink);font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hist{list-style:none;margin:0;padding:0;font-size:15px}
+.hist li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:99px;padding:10px 18px;font-weight:600;display:flex;gap:14px;align-items:center;z-index:2000;max-width:calc(100vw - 24px)}
+.toast button{border:0;background:none;color:inherit;text-decoration:underline;font-weight:800;cursor:pointer;padding:4px}
+.login{max-width:420px;margin:12vh auto 0;background:var(--paper);border-radius:28px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.login form{display:flex;gap:8px;flex-wrap:wrap}
+.login input{flex:1 1 200px;min-width:0;padding:11px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg)}
+.foot{text-align:center;font-size:13px;color:var(--muted);margin-top:24px}
+.foot a{color:inherit}
+@media (max-width:420px){.card{padding:18px}#map{height:320px}}
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <h1><span class="b">Freunde</span></h1>
+  <h2 id="ltitle">Anmelden</h2>
+  <p class="muted" id="ltext">Mit deiner E-Mail-Adresse, gleicher Zugang wie bei Family OS. Du bekommst einen Link, ein Klick darauf meldet dich an.</p>
+  <form id="lform"><input type="email" id="lmail" placeholder="name@beispiel.de" autocomplete="email" required aria-label="E-Mail"><button class="btn" type="submit">Link schicken</button></form>
+</div>
+
+<div class="wrap" id="wrap" hidden>
+  <header>
+    <div class="hl"><app-switcher></app-switcher><div><div class="label" id="today"></div><h1><span class="b">Freunde</span></h1></div></div>
+    <a class="back" href="/">Family OS</a>
+  </header>
+
+  <section class="card" id="week" aria-label="Diese Woche"></section>
+
+  <section class="card" id="mapcard" aria-labelledby="mTitle">
+    <div class="row"><h2 id="mTitle">Wer wohnt wo?</h2><span class="btns"><button type="button" class="link" data-view="home">Mannheim</button><button type="button" class="link" data-view="all">Alle</button></span></div>
+    <div id="map"></div>
+    <div class="key"><span><i style="background:#dbfb5f"></i>kürzlich Kontakt</span><span><i style="background:#f1f6d5"></i>etwas her</span><span><i style="background:#fff"></i>länger her</span></div>
+    <p class="muted" id="nomap" hidden></p>
+  </section>
+
+  <section class="card" aria-labelledby="pTitle">
+    <div class="row"><h2 id="pTitle">Deine Leute</h2><span class="muted" id="pcount"></span></div>
+    <div id="list"></div>
+  </section>
+
+  <section class="card" aria-labelledby="aTitle">
+    <h2 id="aTitle">Jemanden dazunehmen</h2>
+    <div class="q"><span id="ask"></span><button type="button" class="link" id="asknext">Andere Frage</button></div>
+    <textarea id="add" aria-label="Neue Leute, eine Person pro Zeile" placeholder="Name, Ort, Stichwort&#10;Jonas, Hamburg, alter Studienfreund"></textarea>
+    <div class="row"><span class="muted">Eine Person pro Zeile. Nur der Name ist Pflicht.</span><button type="button" class="btn" id="addbtn" disabled>Dazunehmen</button></div>
+    <p class="muted" id="addstatus" role="status"></p>
+  </section>
+  <div class="foot" id="foot"></div>
+</div>
+
+<dialog id="dlg" aria-label="Person bearbeiten"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  const URL_ = 'https://zcknqcedrxfromgdxhrd.supabase.co';
+  const KEY = 'sb_publishable_JLyqVCm1dKrbPMB57J2USg_aRWSRnmI'; // öffentlich, Row Level Security schützt die Daten
+  const HOME = { lat: 49.4875, lng: 8.466 };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = () => iso(new Date());
+  const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  const daysSince = (s) => Math.round((new Date(today() + 'T12:00:00') - new Date(s + 'T12:00:00')) / 864e5);
+  const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const KIND = { message: 'geschrieben', call: 'telefoniert', met: 'getroffen' };
+  const RHYTHM = [[30, 'jeden Monat'], [60, 'alle 2 Monate'], [90, 'alle 3 Monate'], [120, 'alle 4 Monate'], [180, 'alle 6 Monate'], [365, 'einmal im Jahr']];
+  const ASK = ['Wen in Mannheim und Umgebung siehst du zu selten?', 'Wer wohnt woanders in Deutschland und fehlt dir?', 'Wer lebt im Ausland?', 'Bei wem sagt ihr seit Jahren „wir müssen uns mal wieder sehen“?', 'Wer war dir früher sehr nah?', 'Über wessen Nachricht würdest du dich heute richtig freuen?'];
+  let sb, user, people = [], week = null, map, layer, fitted = false, ask = 0, toastTimer;
+
+  const first = (p) => p.name.trim().split(/\s+/)[0];
+  const initials = (n) => n.trim().split(/\s+/).slice(0, 2).map((x) => [...x][0]).join('').toUpperCase();
+  const place = (p) => [p.city, p.country].filter(Boolean).join(', ');
+  function ago(s) {
+    if (!s) return 'noch nichts eingetragen';
+    const d = daysSince(s);
+    if (d <= 0) return 'heute'; if (d === 1) return 'gestern'; if (d < 14) return `vor ${d} Tagen`;
+    if (d < 60) return `vor ${Math.round(d / 7)} Wochen`; if (d < 700) return `vor ${Math.round(d / 30.4)} Monaten`;
+    return `vor ${Math.round(d / 365)} Jahren`;
+  }
+  const color = (p) => { const r = p.last_contact ? daysSince(p.last_contact) / p.rhythm_days : 2; return r < 0.5 ? '#dbfb5f' : r < 1 ? '#f1f6d5' : '#ffffff'; };
+  const km = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+  const isDE = (p) => /^(deutschland|germany)$/i.test(p.country || '');
+  const near = (p) => p.lat != null && km(p, HOME) < 40;
+
+  function toast(text, undo) {
+    clearTimeout(toastTimer);
+    $('toast').textContent = text;
+    if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Rückgängig'; b.onclick = async () => { $('toast').hidden = true; await undo(); }; $('toast').append(b); }
+    $('toast').hidden = false; toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 8000 : 4000);
+  }
+  // Jeder Datenbankaufruf läuft hier durch, damit kein Fehler still verschwindet
+  async function db(q) { const { data, error } = await q; if (error) { toast('Hat nicht geklappt: ' + error.message); throw error; } return data; }
+
+  // ------------------------------------------------ Diese Woche
+  const fallbackText = (p) => `Hey ${first(p)}, musste gerade an dich denken. Wie geht's dir?`;
+  const waLink = (t) => 'https://wa.me/?text=' + encodeURIComponent(t);
+  function renderWeek() {
+    const el = $('week'), p = week && people.find((x) => x.id === week.person_id);
+    if (!people.length) { el.innerHTML = '<h2>Leg los mit drei Leuten</h2><p class="muted">Nimm unten die ersten Namen dazu. Ab dann schlägt dir die App jede Woche eine Person vor.</p>'; return; }
+    if (!p) { el.innerHTML = '<h2>Diese Woche ist niemand dran</h2><p class="muted">Du bist mit allen gut in Kontakt.</p>'; return; }
+    if (week.status !== 'open') {
+      el.innerHTML = `<h2>${week.status === 'done' ? `${esc(first(p))} ist abgehakt ✓` : `${esc(first(p))} kommt später wieder`}</h2><p class="muted">Mehr muss diese Woche nicht sein.</p><div><button type="button" class="ghost" data-new>Noch jemand</button></div>`; return;
+    }
+    el.innerHTML = `<div><p class="muted">Diese Woche</p><p class="who">${esc(p.name)}</p><p class="muted">${esc([place(p), 'zuletzt: ' + ago(p.last_contact)].filter(Boolean).join(' · '))}</p></div>
+      ${p.plan ? `<p class="plan"><b>Vorhaben:</b> ${esc(p.plan)}</p>` : ''}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}
+      <textarea id="msg" aria-label="Nachricht">${esc(week.message || fallbackText(p))}</textarea>
+      <div class="btns"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer">In WhatsApp öffnen</a></div>
+      <p class="muted">Schon passiert?</p>
+      <div class="btns"><button type="button" class="ghost" data-log="message">Geschrieben</button><button type="button" class="ghost" data-log="call">Telefoniert</button><button type="button" class="ghost" data-log="met">Getroffen</button></div>
+      <div class="btns" style="gap:18px"><button type="button" class="link quiet" data-later>Später</button><button type="button" class="link quiet" data-rarer>Seltener vorschlagen</button></div>`;
+    const upd = () => { $('wa').href = waLink($('msg').value); }; $('msg').addEventListener('input', upd); upd();
+  }
+  async function setWeek(p, status) { if (week && week.person_id === p.id) await db(sb.from('sc_weeks').update({ status }).eq('week_start', week.week_start).eq('user_id', user.id)); }
+  async function log(p, kind, note) {
+    const snooze = p.snooze_until, wasWeek = week && week.person_id === p.id ? week.status : null;
+    const row = await db(sb.from('sc_contacts').insert({ person_id: p.id, kind, note: note || null, on_date: today() }).select('id').single());
+    await setWeek(p, 'done'); await load();
+    toast(`${first(p)}: ${KIND[kind]} ✓`, async () => {
+      await db(sb.from('sc_contacts').delete().eq('id', row.id));
+      if (snooze) await db(sb.from('sc_people').update({ snooze_until: snooze }).eq('id', p.id));
+      if (wasWeek) await setWeek(p, wasWeek); await load();
+    });
+  }
+  async function later(p) {
+    const old = p.snooze_until;
+    await db(sb.from('sc_people').update({ snooze_until: addDays(today(), 7) }).eq('id', p.id)); await setWeek(p, 'later'); await load();
+    toast(`${first(p)} kommt später wieder.`, async () => { await db(sb.from('sc_people').update({ snooze_until: old }).eq('id', p.id)); await setWeek(p, 'open'); await load(); });
+  }
+  async function rarer(p) {
+    const old = { rhythm_days: p.rhythm_days, snooze_until: p.snooze_until }, nx = RHYTHM.find(([d]) => d > p.rhythm_days) || RHYTHM[RHYTHM.length - 1];
+    await db(sb.from('sc_people').update({ rhythm_days: nx[0], snooze_until: addDays(today(), 28) }).eq('id', p.id)); await setWeek(p, 'later'); await load();
+    toast(`${first(p)}: jetzt ${nx[1]}.`, async () => { await db(sb.from('sc_people').update(old).eq('id', p.id)); await setWeek(p, 'open'); await load(); });
+  }
+
+  // ------------------------------------------------ Karte
+  function initMap() {
+    if (map || !window.L) return;
+    map = L.map('map', { scrollWheelZoom: false, worldCopyJump: true, zoomControl: true }).setView([HOME.lat, HOME.lng], 5);
+    // OpenStreetMap verlangt einen Referrer, die Seite schickt sonst bewusst keinen
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 15, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    layer = L.layerGroup().addTo(map);
+    map.on('zoomend', renderPins);
+  }
+  function renderPins() {
+    if (!map) return;
+    layer.clearLayers();
+    const groups = [];
+    for (const p of people.filter((x) => x.lat != null)) {
+      const pt = map.project([p.lat, p.lng]);
+      const g = groups.find((x) => x.pt.distanceTo(pt) < 34);
+      if (g) g.ps.push(p); else groups.push({ pt, ps: [p] });
+    }
+    for (const g of groups) {
+      const n = g.ps.length, lat = g.ps.reduce((a, p) => a + p.lat, 0) / n, lng = g.ps.reduce((a, p) => a + p.lng, 0) / n;
+      const size = n > 1 ? 42 : 36, names = g.ps.map((p) => p.name).join(', ');
+      const best = g.ps.find((p) => color(p) === '#dbfb5f') || g.ps.find((p) => color(p) === '#f1f6d5') || g.ps[0];
+      const m = L.marker([lat, lng], { title: names, alt: names, icon: L.divIcon({ className: 'pin', html: esc(n > 1 ? String(n) : initials(g.ps[0].name)), iconSize: [size, size] }) }).addTo(layer);
+      m.getElement().style.setProperty('--pin', color(best));
+      const spread = g.ps.some((p) => km(p, g.ps[0]) > 3);
+      if (spread && map.getZoom() < 12) m.on('click', () => map.fitBounds(g.ps.map((p) => [p.lat, p.lng]), { padding: [50, 50], maxZoom: 12 }));
+      else m.bindPopup(`<b>${esc(place(g.ps[0]))}</b>` + g.ps.map((p) => `<button type="button" class="link" data-open="${p.id}">${esc(p.name)} · ${esc(ago(p.last_contact))}</button>`).join(''));
+    }
+    const missing = people.filter((p) => p.lat == null);
+    $('nomap').hidden = !missing.length;
+    $('nomap').textContent = missing.length ? `Noch ohne Ort auf der Karte: ${missing.map((p) => p.name).join(', ')}` : '';
+  }
+  function fitAll() {
+    const ps = people.filter((p) => p.lat != null); if (!map || !ps.length) return;
+    map.fitBounds(ps.map((p) => [p.lat, p.lng]), { padding: [46, 46], maxZoom: 9 });
+  }
+  // Nur der Ort geht an OpenStreetMap, nie ein Name
+  let lastGeo = 0;
+  async function geocode(text) {
+    const wait = lastGeo + 1100 - Date.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    lastGeo = Date.now();
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: text, format: 'jsonv2', limit: '1', addressdetails: '1', 'accept-language': 'de' }), { referrerPolicy: 'strict-origin-when-cross-origin' });
+      const h = (await r.json())[0]; if (!h) return null;
+      const a = h.address || {}, isCountry = h.addresstype === 'country';
+      return { lat: +h.lat, lng: +h.lon, city: isCountry ? null : (a.city || a.town || a.village || a.municipality || h.name || text), country: a.country || null };
+    } catch { return null; }
+  }
+
+  // ------------------------------------------------ Liste
+  function renderList() {
+    $('pcount').textContent = people.length ? String(people.length) : '';
+    if (!people.length) { $('list').innerHTML = '<p class="muted">Noch niemand da.</p>'; return; }
+    const g = { 'In der Nähe': [], 'In Deutschland': [], 'Im Ausland': [], 'Ort fehlt': [], 'Pausiert': [] };
+    for (const p of people) g[p.paused ? 'Pausiert' : near(p) ? 'In der Nähe' : isDE(p) ? 'In Deutschland' : p.country ? 'Im Ausland' : 'Ort fehlt'].push(p);
+    $('list').innerHTML = Object.entries(g).filter(([, v]) => v.length).map(([k, v]) => `<div class="grp">${k}</div>` + v.map((p) =>
+      `<button type="button" class="person" data-open="${p.id}"><span class="ava" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>`).join('')).join('')
+      + (people.length > 20 ? '<p class="muted" style="margin-top:10px">Über 20 Leute: Bei einer Person pro Woche kommen nicht mehr alle im gewünschten Rhythmus dran.</p>' : '');
+  }
+
+  // ------------------------------------------------ Person
+  async function open(id) {
+    const p = people.find((x) => x.id === id); if (!p) return;
+    const hist = await db(sb.from('sc_contacts').select('id, on_date, kind, note').eq('person_id', id).order('on_date', { ascending: false }).limit(8));
+    const opts = RHYTHM.some(([d]) => d === p.rhythm_days) ? RHYTHM : [...RHYTHM, [p.rhythm_days, `alle ${p.rhythm_days} Tage`]];
+    $('dlg').innerHTML = `<form method="dialog"><div class="row"><h2>${esc(p.name)}</h2><button type="button" class="link quiet" data-close>Schließen</button></div>
+      <div class="btns"><button type="button" class="ghost" data-dlog="message">Geschrieben</button><button type="button" class="ghost" data-dlog="call">Telefoniert</button><button type="button" class="ghost" data-dlog="met">Getroffen</button></div>
+      <label>Notiz dazu (optional)<input class="in" id="d_ln" maxlength="500"></label>
+      ${hist.length ? `<ul class="hist">${hist.map((h) => `<li><span>${esc(h.on_date.split('-').reverse().join('.'))} · ${KIND[h.kind]}${h.note ? `<br><span class="muted">${esc(h.note)}</span>` : ''}</span><button type="button" class="link quiet" data-dh="${h.id}">Entfernen</button></li>`).join('')}</ul>` : ''}
+      <label>Name<input class="in" id="d_name" required maxlength="120" value="${esc(p.name)}"></label>
+      <div class="two"><label>Ort<input class="in" id="d_city" value="${esc(p.city)}"></label><label>Land<input class="in" id="d_country" value="${esc(p.country)}"></label></div>
+      <label>Stichwort<input class="in" id="d_note" value="${esc(p.note)}" placeholder="Woher kennt ihr euch, was ist gerade los?"></label>
+      <label>Vorhaben<input class="in" id="d_plan" value="${esc(p.plan)}" placeholder="z. B. im Sommer besuchen"></label>
+      <label>Wie oft?<select id="d_r">${opts.map(([d, n]) => `<option value="${d}"${d === p.rhythm_days ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <div class="row"><button type="submit" class="btn" id="d_save">Speichern</button><span class="btns" style="gap:16px"><button type="button" class="link quiet" data-pause>${p.paused ? 'Wieder vorschlagen' : 'Pausieren'}</button><button type="button" class="link quiet" data-del>Löschen</button></span></div></form>`;
+    const d = $('dlg'); d.onclick = async (ev) => {
+      if (ev.target === d || ev.target.closest('[data-close]')) return d.close();
+      const l = ev.target.closest('[data-dlog]'); if (l) { const n = $('d_ln').value.trim(); d.close(); return log(p, l.dataset.dlog, n); }
+      const h = ev.target.closest('[data-dh]'); if (h) { await db(sb.from('sc_contacts').delete().eq('id', h.dataset.dh)); await load(); return open(id); }
+      if (ev.target.closest('[data-pause]')) { await db(sb.from('sc_people').update({ paused: !p.paused }).eq('id', id)); d.close(); return load(); }
+      if (ev.target.closest('[data-del]') && confirm(`${p.name} mit allen Einträgen löschen?`)) { await db(sb.from('sc_people').delete().eq('id', id)); d.close(); return load(); }
+    };
+    d.querySelector('form').onsubmit = async (ev) => {
+      ev.preventDefault(); const v = (x) => $(x).value.trim() || null; if (!v('d_name')) return;
+      const rec = { name: v('d_name'), city: v('d_city'), country: v('d_country'), note: v('d_note'), plan: v('d_plan'), rhythm_days: +$('d_r').value };
+      $('d_save').disabled = true;
+      try {
+        if (rec.city !== p.city || rec.country !== p.country) {
+          const q = [rec.city, rec.country].filter(Boolean).join(', '), g = q ? await geocode(q) : null;
+          rec.lat = g ? g.lat : null; rec.lng = g ? g.lng : null; if (g && !rec.country) rec.country = g.country;
+          if (q && !g) toast('Ort nicht gefunden, die Person fehlt auf der Karte.');
+        }
+        await db(sb.from('sc_people').update(rec).eq('id', id)); d.close(); await load();
+      } finally { if ($('d_save')) $('d_save').disabled = false; }
+    };
+    if (!d.open) d.showModal();
+  }
+
+  // ------------------------------------------------ Dazunehmen
+  async function add() {
+    const lines = $('add').value.split('\n').map((x) => x.trim()).filter(Boolean); if (!lines.length) return;
+    $('addbtn').disabled = true; const failed = [], noplace = []; let ok = 0;
+    for (const line of lines) {
+      const [name, where, ...rest] = line.split(',').map((x) => x.trim());
+      $('addstatus').textContent = `${name} wird eingetragen …`;
+      const g = where ? await geocode(where) : null; if (where && !g) noplace.push(name);
+      const rec = { name, city: g ? g.city : where || null, country: g ? g.country : null, lat: g ? g.lat : null, lng: g ? g.lng : null, note: rest.join(', ') || null };
+      rec.rhythm_days = near(rec) ? 60 : 90;
+      const { error } = await sb.from('sc_people').insert(rec); if (error) failed.push(line); else ok++;
+    }
+    $('add').value = failed.join('\n'); $('addbtn').disabled = !failed.length;
+    $('addstatus').textContent = [ok ? `${ok} ${ok === 1 ? 'Person' : 'Leute'} dabei ✓` : '', noplace.length ? `Ort nicht gefunden bei: ${noplace.join(', ')}.` : '', failed.length ? 'Die übrigen Zeilen haben nicht geklappt, bitte nochmal versuchen.' : ''].filter(Boolean).join(' ');
+    fitted = false; await load();
+  }
+  const nextAsk = () => { $('ask').textContent = ASK[ask++ % ASK.length]; };
+
+  async function load() {
+    people = await db(sb.from('sc_people').select('*').order('name'));
+    week = people.length ? (await db(sb.rpc('sc_week')))[0] || null : null;
+    renderWeek(); renderList(); initMap(); renderPins();
+    if (!map) $('mapcard').hidden = true;
+    if (!fitted) { fitted = true; fitAll(); }
+  }
+
+  // ------------------------------------------------ Ereignisse
+  document.addEventListener('click', async (ev) => {
+    const t = ev.target.closest('[data-open],[data-log],[data-later],[data-rarer],[data-new],[data-view]'); if (!t) return;
+    if (t.dataset.open) return open(t.dataset.open);
+    if (t.dataset.view) { if (!map) return; return t.dataset.view === 'home' ? map.setView([HOME.lat, HOME.lng], 10) : fitAll(); }
+    t.disabled = true;
+    try {
+      const p = week && people.find((x) => x.id === week.person_id);
+      if (t.dataset.log) await log(p, t.dataset.log);
+      else if ('later' in t.dataset) await later(p);
+      else if ('rarer' in t.dataset) await rarer(p);
+      else if ('new' in t.dataset) { const old = week.person_id; week = (await db(sb.rpc('sc_week', { p_new: true })))[0] || week; if (week.person_id === old) toast('Gerade ist sonst niemand dran.'); renderWeek(); }
+    } finally { t.disabled = false; }
+  });
+  $('add').addEventListener('input', () => { $('addbtn').disabled = !$('add').value.trim(); });
+  $('addbtn').addEventListener('click', add);
+  $('asknext').addEventListener('click', nextAsk); nextAsk();
+
+  // Knöpfe aus der Wochenmail: /freunde/#erledigt=<id>, #spaeter=<id>
+  async function fromMail() {
+    const m = location.hash.match(/^#(erledigt|spaeter)=([0-9a-f-]{36})$/); if (!m) return;
+    history.replaceState(null, '', location.pathname);
+    const p = people.find((x) => x.id === m[2]); if (!p) return;
+    if (m[1] === 'spaeter') return later(p);
+    if (p.last_contact === today()) return toast(`${first(p)} ist heute schon eingetragen.`);
+    return log(p, 'message');
+  }
+
+  // ------------------------------------------------ Anmeldung (gleicher Zugang wie Family OS, aber engere Freigabe)
+  const pendingHash = location.hash;
+  function showLogin(title, text, form = true) { $('wrap').hidden = true; $('login').hidden = false; $('lform').hidden = !form; if (title) $('ltitle').textContent = title; if (text) $('ltext').textContent = text; }
+  $('lform').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const email = $('lmail').value.trim();
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
+    $('ltext').textContent = error ? 'Das hat nicht geklappt: ' + error.message : `Link ist unterwegs an ${email}. Mail auf diesem Gerät öffnen und den Link antippen.`;
+  });
+  async function enter(session) {
+    user = session.user;
+    const own = await sb.rpc('sc_is_owner');
+    if (own.error) { showLogin('Keine Verbindung', 'Die Freigabe konnte nicht geprüft werden. Bitte neu laden.', false); return; }
+    if (!own.data) { showLogin('Nicht freigeschaltet', 'Dieser Bereich ist für dein Konto nicht freigeschaltet.', false); return; }
+    const d = new Date();
+    $('today').textContent = `${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
+    $('login').hidden = true; $('wrap').hidden = false;
+    const out = document.createElement('a'); out.href = '#'; out.textContent = 'Abmelden';
+    out.addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
+    $('foot').append(`Angemeldet als ${user.email} · Nur du siehst deine Freunde · `, out);
+    await load(); await fromMail();
+  }
+  const script = (src, integrity) => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; if (integrity) { s.integrity = integrity; s.crossOrigin = 'anonymous'; } s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+  async function boot() {
+    try { await script('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'); }
+    catch { showLogin('Keine Verbindung', 'Die Verbindung konnte nicht aufgebaut werden. Bitte neu laden.', false); return; }
+    await script('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH').catch(() => {}); // ohne Karte geht der Rest trotzdem
+    sb = window.supabase.createClient(URL_, KEY);
+    let entered = false;
+    const go = (session) => { if (!entered && session) { entered = true; if (/^#(erledigt|spaeter)=/.test(pendingHash) && !location.hash) history.replaceState(null, '', location.pathname + pendingHash); enter(session); } };
+    sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN') setTimeout(() => go(session), 0); });
+    const { data } = await sb.auth.getSession();
+    if (data.session) go(data.session); else showLogin();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
