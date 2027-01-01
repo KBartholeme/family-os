@@ -1,7 +1,7 @@
 {
-  "name": "Freunde",
-  "short_name": "Freunde",
-  "description": "Mit Freunden in Kontakt bleiben: eine Person pro Woche.",
+  "name": "Meine Leute",
+  "short_name": "Meine Leute",
+  "description": "Mit Freunden und Familie in Kontakt bleiben: eine Person pro Woche.",
   "start_url": "/freunde/",
   "scope": "/freunde/",
   "display": "standalone",

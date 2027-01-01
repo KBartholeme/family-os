@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Freunde</title>
+<title>Meine Leute</title>
 <meta name="theme-color" content="#e9e7e8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121113" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Freunde">
+<meta name="apple-mobile-web-app-title" content="Meine Leute">
 <script src="https://tools-hub-topaz-zeta.vercel.app/apps.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -102,7 +102,7 @@ dialog label>*{color:var(--ink);font-weight:400}
 </head>
 <body>
 <div class="login" id="login" hidden>
-  <h1><span class="b">Freunde</span></h1>
+  <h1><span class="b">Meine Leute</span></h1>
   <h2 id="ltitle">Anmelden</h2>
   <p class="muted" id="ltext">Mit deiner E-Mail-Adresse, gleicher Zugang wie bei Family OS. Du bekommst einen Link, ein Klick darauf meldet dich an.</p>
   <form id="lform"><input type="email" id="lmail" placeholder="name@beispiel.de" autocomplete="email" required aria-label="E-Mail"><button class="btn" type="submit">Link schicken</button></form>
@@ -110,7 +110,7 @@ dialog label>*{color:var(--ink);font-weight:400}
 
 <div class="wrap" id="wrap" hidden>
   <header>
-    <div class="hl"><app-switcher></app-switcher><div><div class="label" id="today"></div><h1><span class="b">Freunde</span></h1></div></div>
+    <div class="hl"><app-switcher></app-switcher><div><div class="label" id="today"></div><h1><span class="b">Meine Leute</span></h1></div></div>
     <a class="back" href="/">Family OS</a>
   </header>
 
@@ -125,7 +125,7 @@ dialog label>*{color:var(--ink);font-weight:400}
   </section>
 
   <section class="card" id="listcard" aria-labelledby="pTitle">
-    <div class="row"><h2 id="pTitle">Deine Leute</h2><span class="muted" id="pcount"></span></div>
+    <div class="row"><h2 id="pTitle">Alle auf einen Blick</h2><span class="muted" id="pcount"></span></div>
     <div><div class="seg" role="group" aria-label="Wen anzeigen" id="filter"><button type="button" data-filter="">Alle</button><button type="button" data-filter="friend">Freunde</button><button type="button" data-filter="family">Familie</button></div></div>
     <div id="list"></div>
   </section>
