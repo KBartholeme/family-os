@@ -61,8 +61,6 @@ textarea{resize:vertical;min-height:104px;line-height:1.5}
 .grp{font-size:13px;font-weight:700;color:var(--muted);margin-top:8px}
 .person{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line)}
 .pmain{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;border:0;background:none;padding:12px 0;cursor:pointer}
-.star{flex:none;border:0;background:none;width:44px;height:44px;margin-right:-10px;font-size:22px;line-height:1;color:var(--muted);cursor:pointer}
-.star[aria-pressed="true"]{color:var(--ink)}
 .find{position:relative;margin-bottom:18px;z-index:5}
 .find input{width:100%;border:0;border-radius:99px;background:var(--paper);padding:15px 22px;font-size:17px}
 .hits{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:6px 18px;max-height:min(440px,60vh);overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.16)}
@@ -143,7 +141,7 @@ dialog label>*{color:var(--ink);font-weight:400}
 
   <section class="card" id="listcard" aria-labelledby="pTitle">
     <div class="row"><h2 id="pTitle">Alle auf einen Blick</h2><span class="muted" id="pcount"></span></div>
-    <div class="tools"><div class="seg" role="group" aria-label="Wen anzeigen" id="filter"><button type="button" data-filter="">Alle</button><button type="button" data-filter="friend">Freunde</button><button type="button" data-filter="family">Familie</button></div><select id="sort" aria-label="Sortierung"><option value="place">Nach Ort</option><option value="old">Am längsten her</option><option value="az">A bis Z</option><option value="star">Nur mit Stern</option></select></div>
+    <div class="tools"><div class="seg" role="group" aria-label="Wen anzeigen" id="filter"><button type="button" data-filter="">Alle</button><button type="button" data-filter="friend">Freunde</button><button type="button" data-filter="family">Familie</button></div><select id="sort" aria-label="Sortierung"><option value="place">Nach Ort</option><option value="old">Am längsten her</option><option value="az">A bis Z</option></select></div>
     <input type="search" class="in" id="lfind" placeholder="In der Liste nach Namen suchen" aria-label="In der Liste nach Namen suchen" autocomplete="off" enterkeyhint="search">
     <div id="list"></div>
   </section>
@@ -225,7 +223,7 @@ dialog label>*{color:var(--ink);font-weight:400}
   }
   const bdText = (n) => n === 0 ? 'hat heute Geburtstag' : n === 1 ? 'hat morgen Geburtstag' : `hat in ${n} Tagen Geburtstag`;
   function phoneNorm(t) { let x = t.replace(/\(0\)/g, '').replace(/[^\d+]/g, ''); if (x.startsWith('+')) x = x.slice(1); else if (x.startsWith('00')) x = x.slice(2); else if (x.startsWith('0')) x = '49' + x.slice(1); return /^[1-9]\d{6,14}$/.test(x) ? x : null; }
-  const altHtml = (t) => alts.length ? `<div class="alts"><span class="muted">${t}</span><div class="btns">${alts.map((p) => `<button type="button" class="ghost" data-pick="${p.id}">${p.star ? '★ ' : ''}${esc(p.name)}</button>`).join('')}</div></div>` : '';
+  const altHtml = (t) => alts.length ? `<div class="alts"><span class="muted">${t}</span><div class="btns">${alts.map((p) => `<button type="button" class="ghost" data-pick="${p.id}">${esc(p.name)}</button>`).join('')}</div></div>` : '';
   async function pick(id) {
     await db(sb.from('sc_weeks').update({ person_id: id, message: null, status: 'open' }).eq('week_start', week.week_start).eq('user_id', user.id));
     await load(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -326,12 +324,12 @@ dialog label>*{color:var(--ink);font-weight:400}
     $('pcount').textContent = all.length ? String(all.length) : '';
     if (!all.length) { $('list').innerHTML = `<p class="muted">${q ? `Niemand gefunden für „${esc(q)}“.` : filter === 'family' ? 'Noch niemand aus der Familie da.' : 'Noch niemand da.'}</p>`; return; }
     let g;
-    if (q) g = { '': all.filter((p) => sort !== 'star' || p.star) }; // Treffer ohne Ortsgruppen, beste zuerst
+    if (q) g = { '': all }; // Treffer ohne Ortsgruppen, beste zuerst
     else if (sort === 'place') {
       g = { 'In der Nähe': [], 'In Deutschland': [], 'Im Ausland': [], 'Ort fehlt': [], 'Pausiert': [] };
       for (const p of all) g[p.paused ? 'Pausiert' : near(p) ? 'In der Nähe' : isDE(p) ? 'In Deutschland' : p.country ? 'Im Ausland' : 'Ort fehlt'].push(p);
     } else {
-      const v = all.filter((p) => sort !== 'star' || p.star);
+      const v = [...all];
       if (sort === 'old') v.sort((a, b) => (a.last_contact || '').localeCompare(b.last_contact || ''));
       g = { '': v };
     }
@@ -339,16 +337,9 @@ dialog label>*{color:var(--ink);font-weight:400}
       const cut = !more.has(sort + k) && v.length > MAX + 2, lim = k ? MAX : 20, list = cut && v.length > lim + 2 ? v.slice(0, lim) : v;
       return (k ? `<div class="grp">${k} · ${v.length}</div>` : '') + list.map(row).join('') + (list.length < v.length ? `<button type="button" class="link" data-more="${esc(sort + k)}">Alle ${v.length} zeigen</button>` : '');
     }).join('');
-    $('list').innerHTML = (html || '<p class="muted">Noch niemand mit Stern. Tipp bei einer Person auf ☆.</p>')
-      + (people.length > 12 && !people.some((p) => p.star) && sort !== 'star' ? '<p class="muted" style="margin-top:12px">Tipp: Markiere mit ☆, wer dir besonders wichtig ist. Diese Leute schlägt dir die App öfter vor.</p>' : '');
+    $('list').innerHTML = html;
   }
-  const row = (p) => `<div class="person"><button type="button" class="pmain" data-open="${p.id}"><span class="ava${isFam(p) ? ' fam' : ''}" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([bdIn(p) != null && bdIn(p) <= 14 ? '🎂 ' + bdText(bdIn(p)) : '', p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>
-    <button type="button" class="star" data-star="${p.id}" aria-pressed="${p.star}" aria-label="${esc(p.name)} ist besonders wichtig">${p.star ? '★' : '☆'}</button></div>`;
-  async function star(id) {
-    const p = people.find((x) => x.id === id); p.star = !p.star; renderList(); renderHits();
-    try { await db(sb.from('sc_people').update({ star: p.star }).eq('id', id)); } catch (e) { p.star = !p.star; renderList(); renderHits(); throw e; }
-    alts = await db(sb.rpc('sc_candidates', { p_limit: 3 })); if (!document.activeElement || document.activeElement.id !== 'msg') renderWeek();
-  }
+  const row = (p) => `<div class="person"><button type="button" class="pmain" data-open="${p.id}"><span class="ava${isFam(p) ? ' fam' : ''}" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([bdIn(p) != null && bdIn(p) <= 14 ? '🎂 ' + bdText(bdIn(p)) : '', p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button></div>`;
 
   // ------------------------------------------------ Suche
   const fold = (t) => String(t ?? '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -444,10 +435,9 @@ dialog label>*{color:var(--ink);font-weight:400}
 
   // ------------------------------------------------ Ereignisse
   document.addEventListener('click', async (ev) => {
-    const t = ev.target.closest('[data-open],[data-log],[data-later],[data-rarer],[data-pick],[data-view],[data-star],[data-more],[data-addname]');
+    const t = ev.target.closest('[data-open],[data-log],[data-later],[data-rarer],[data-pick],[data-view],[data-more],[data-addname]');
     if (!ev.target.closest('.find')) $('hits').hidden = true;
     if (!t) return;
-    if (t.dataset.star) return star(t.dataset.star);
     if (t.dataset.more) { more.add(t.dataset.more); return renderList(); }
     if ('addname' in t.dataset) { $('add').value = $('find').value.trim() + ', '; $('find').value = ''; renderHits(); $('addbtn').disabled = false; $('add').scrollIntoView({ block: 'center' }); $('add').focus(); return; }
     if (t.dataset.open) return open(t.dataset.open);
