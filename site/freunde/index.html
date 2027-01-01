@@ -82,6 +82,17 @@ dialog label>*{color:var(--ink);font-weight:400}
 .foot{text-align:center;font-size:13px;color:var(--muted);margin-top:24px}
 .foot a{color:inherit}
 @media (max-width:420px){.card{padding:18px}#map{height:320px}}
+/* Am PC: links Person der Woche und Dazunehmen, rechts große Karte und Liste */
+@media (min-width:1000px){
+  .wrap{max-width:1480px;padding-left:32px;padding-right:32px}
+  .grid{display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);grid-template-areas:"week map" "add list";gap:20px}
+  .grid .card{margin:0;padding:26px}
+  #week{grid-area:week}#mapcard{grid-area:map}#listcard{grid-area:list}#addcard{grid-area:add;align-self:start}
+  #map{flex:1;height:auto;min-height:480px}
+  #list{columns:2 320px;column-gap:36px}
+  .person,.grp{break-inside:avoid}.grp{break-after:avoid}
+}
+@media (min-width:1000px){.grid:has(#mapcard[hidden]){grid-template-areas:"week list" "add list"}}
 </style>
 </head>
 <body>
@@ -98,6 +109,7 @@ dialog label>*{color:var(--ink);font-weight:400}
     <a class="back" href="/">Family OS</a>
   </header>
 
+  <div class="grid">
   <section class="card" id="week" aria-label="Diese Woche"></section>
 
   <section class="card" id="mapcard" aria-labelledby="mTitle">
@@ -107,18 +119,19 @@ dialog label>*{color:var(--ink);font-weight:400}
     <p class="muted" id="nomap" hidden></p>
   </section>
 
-  <section class="card" aria-labelledby="pTitle">
+  <section class="card" id="listcard" aria-labelledby="pTitle">
     <div class="row"><h2 id="pTitle">Deine Leute</h2><span class="muted" id="pcount"></span></div>
     <div id="list"></div>
   </section>
 
-  <section class="card" aria-labelledby="aTitle">
+  <section class="card" id="addcard" aria-labelledby="aTitle">
     <h2 id="aTitle">Jemanden dazunehmen</h2>
     <div class="q"><span id="ask"></span><button type="button" class="link" id="asknext">Andere Frage</button></div>
     <textarea id="add" aria-label="Neue Leute, eine Person pro Zeile" placeholder="Name, Ort, Stichwort&#10;Jonas, Hamburg, alter Studienfreund"></textarea>
     <div class="row"><span class="muted">Eine Person pro Zeile. Nur der Name ist Pflicht.</span><button type="button" class="btn" id="addbtn" disabled>Dazunehmen</button></div>
     <p class="muted" id="addstatus" role="status"></p>
   </section>
+  </div>
   <div class="foot" id="foot"></div>
 </div>
 
@@ -229,6 +242,7 @@ dialog label>*{color:var(--ink);font-weight:400}
     map.attributionControl.setPrefix(false);
     layer = L.layerGroup().addTo(map);
     map.on('zoomend', renderPins);
+    if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe($('map'));
   }
   function renderPins() {
     if (!map) return;
@@ -392,6 +406,7 @@ dialog label>*{color:var(--ink);font-weight:400}
     const own = await sb.rpc('sc_is_owner');
     if (own.error) { showLogin('Keine Verbindung', 'Die Freigabe konnte nicht geprüft werden. Bitte neu laden.', false); return; }
     if (!own.data) { showLogin('Nicht freigeschaltet', 'Dieser Bereich ist für dein Konto nicht freigeschaltet.', false); return; }
+    try { localStorage.setItem('apps.freunde', user.id); } catch {} // App-Umschalter zeigt „Freunde“ nur für dieses Konto
     const d = new Date();
     $('today').textContent = `${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
     $('login').hidden = true; $('wrap').hidden = false;
