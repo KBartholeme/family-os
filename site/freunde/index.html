@@ -144,6 +144,7 @@ dialog label>*{color:var(--ink);font-weight:400}
   <section class="card" id="listcard" aria-labelledby="pTitle">
     <div class="row"><h2 id="pTitle">Alle auf einen Blick</h2><span class="muted" id="pcount"></span></div>
     <div class="tools"><div class="seg" role="group" aria-label="Wen anzeigen" id="filter"><button type="button" data-filter="">Alle</button><button type="button" data-filter="friend">Freunde</button><button type="button" data-filter="family">Familie</button></div><select id="sort" aria-label="Sortierung"><option value="place">Nach Ort</option><option value="old">Am längsten her</option><option value="az">A bis Z</option><option value="star">Nur mit Stern</option></select></div>
+    <input type="search" class="in" id="lfind" placeholder="In der Liste nach Namen suchen" aria-label="In der Liste nach Namen suchen" autocomplete="off" enterkeyhint="search">
     <div id="list"></div>
   </section>
 
@@ -320,12 +321,13 @@ dialog label>*{color:var(--ink);font-weight:400}
 
   // ------------------------------------------------ Liste
   function renderList() {
-    const all = shown();
+    const q = $('lfind').value.trim(), hit = q ? search(q) : null, all = hit ? hit.filter((p) => !filter || p.grp === filter) : shown();
     document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === filter));
     $('pcount').textContent = all.length ? String(all.length) : '';
-    if (!all.length) { $('list').innerHTML = `<p class="muted">${filter === 'family' ? 'Noch niemand aus der Familie da.' : 'Noch niemand da.'}</p>`; return; }
+    if (!all.length) { $('list').innerHTML = `<p class="muted">${q ? `Niemand gefunden für „${esc(q)}“.` : filter === 'family' ? 'Noch niemand aus der Familie da.' : 'Noch niemand da.'}</p>`; return; }
     let g;
-    if (sort === 'place') {
+    if (q) g = { '': all.filter((p) => sort !== 'star' || p.star) }; // Treffer ohne Ortsgruppen, beste zuerst
+    else if (sort === 'place') {
       g = { 'In der Nähe': [], 'In Deutschland': [], 'Im Ausland': [], 'Ort fehlt': [], 'Pausiert': [] };
       for (const p of all) g[p.paused ? 'Pausiert' : near(p) ? 'In der Nähe' : isDE(p) ? 'In Deutschland' : p.country ? 'Im Ausland' : 'Ort fehlt'].push(p);
     } else {
@@ -466,6 +468,8 @@ dialog label>*{color:var(--ink);font-weight:400}
   $('filter').addEventListener('click', (e) => { const b = e.target.closest('[data-filter]'); if (b) { filter = b.dataset.filter; renderList(); renderPins(); fitAll(); } });
 
   $('sort').addEventListener('change', (e) => { sort = e.target.value; renderList(); });
+  $('lfind').addEventListener('input', renderList);
+  $('lfind').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.target.value = ''; renderList(); } });
   $('find').addEventListener('input', renderHits);
   $('find').addEventListener('focus', renderHits);
   $('find').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.target.value = ''; renderHits(); } if (e.key === 'Enter') { const v = search(e.target.value); if (e.target.value.trim() && v.length) open(v[0].id); } });
