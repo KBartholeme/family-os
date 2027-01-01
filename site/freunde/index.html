@@ -168,7 +168,20 @@ dialog label>*{color:var(--ink);font-weight:400}
 
   // ------------------------------------------------ Diese Woche
   const fallbackText = (p) => `Hey ${first(p)}, musste gerade an dich denken. Wie geht's dir?`;
-  const waLink = (t) => 'https://wa.me/?text=' + encodeURIComponent(t);
+  const waLink = (t, p) => `https://wa.me/${p && p.phone ? p.phone : ''}?text=` + encodeURIComponent(t);
+  // Geburtstag: Jahr 1604 heißt „Jahr unbekannt“
+  const bdShow = (b) => { if (!b) return ''; const [y, m, d] = b.split('-'); return `${d}.${m}.${y === '1604' ? '' : y}`; };
+  function bdParse(t) {
+    const m = t.trim().match(/^(\d{1,2})\.\s*(\d{1,2})\.?\s*(\d{4})?$/); if (!m) return null;
+    const y = +(m[3] || 1604), d = new Date(2000, 0, 1); d.setFullYear(y, +m[2] - 1, +m[1]);
+    return d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] && y <= new Date().getFullYear() ? iso(d) : null;
+  }
+  function bdIn(p) { // Tage bis zum nächsten Geburtstag
+    if (!p.birthday) return null; const [, m, d] = p.birthday.split('-').map(Number), now = new Date(today() + 'T12:00:00');
+    for (const y of [now.getFullYear(), now.getFullYear() + 1]) { const last = new Date(y, m, 0).getDate(), n = Math.round((new Date(y, m - 1, Math.min(d, last), 12) - now) / 864e5); if (n >= 0) return n; }
+  }
+  const bdText = (n) => n === 0 ? 'hat heute Geburtstag' : n === 1 ? 'hat morgen Geburtstag' : `hat in ${n} Tagen Geburtstag`;
+  function phoneNorm(t) { let x = t.replace(/\(0\)/g, '').replace(/[^\d+]/g, ''); if (x.startsWith('+')) x = x.slice(1); else if (x.startsWith('00')) x = x.slice(2); else if (x.startsWith('0')) x = '49' + x.slice(1); return /^[1-9]\d{6,14}$/.test(x) ? x : null; }
   function renderWeek() {
     const el = $('week'), p = week && people.find((x) => x.id === week.person_id);
     if (!people.length) { el.innerHTML = '<h2>Leg los mit drei Leuten</h2><p class="muted">Nimm unten die ersten Namen dazu. Ab dann schlägt dir die App jede Woche eine Person vor.</p>'; return; }
@@ -177,13 +190,13 @@ dialog label>*{color:var(--ink);font-weight:400}
       el.innerHTML = `<h2>${week.status === 'done' ? `${esc(first(p))} ist abgehakt ✓` : `${esc(first(p))} kommt später wieder`}</h2><p class="muted">Mehr muss diese Woche nicht sein.</p><div><button type="button" class="ghost" data-new>Noch jemand</button></div>`; return;
     }
     el.innerHTML = `<div><p class="muted">Diese Woche</p><p class="who">${esc(p.name)}</p><p class="muted">${esc([place(p), 'zuletzt: ' + ago(p.last_contact)].filter(Boolean).join(' · '))}</p></div>
-      ${p.plan ? `<p class="plan"><b>Vorhaben:</b> ${esc(p.plan)}</p>` : ''}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}
-      <textarea id="msg" aria-label="Nachricht">${esc(week.message || fallbackText(p))}</textarea>
+      ${bdIn(p) != null && bdIn(p) <= 7 ? `<p class="plan">🎂 <b>${esc(first(p))}</b> ${bdText(bdIn(p))}</p>` : ''}${p.plan ? `<p class="plan"><b>Vorhaben:</b> ${esc(p.plan)}</p>` : ''}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}
+      <textarea id="msg" aria-label="Nachricht">${esc(week.message || (bdIn(p) === 0 ? `Alles Gute zum Geburtstag, ${first(p)}! 🎉 Ich hoffe, du hast einen richtig schönen Tag.` : fallbackText(p)))}</textarea>
       <div class="btns"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer">In WhatsApp öffnen</a></div>
       <p class="muted">Schon passiert?</p>
       <div class="btns"><button type="button" class="ghost" data-log="message">Geschrieben</button><button type="button" class="ghost" data-log="call">Telefoniert</button><button type="button" class="ghost" data-log="met">Getroffen</button></div>
       <div class="btns" style="gap:18px"><button type="button" class="link quiet" data-later>Später</button><button type="button" class="link quiet" data-rarer>Seltener vorschlagen</button></div>`;
-    const upd = () => { $('wa').href = waLink($('msg').value); }; $('msg').addEventListener('input', upd); upd();
+    const upd = () => { $('wa').href = waLink($('msg').value, p); }; $('msg').addEventListener('input', upd); upd();
   }
   async function setWeek(p, status) { if (week && week.person_id === p.id) await db(sb.from('sc_weeks').update({ status }).eq('week_start', week.week_start).eq('user_id', user.id)); }
   async function log(p, kind, note) {
@@ -264,7 +277,7 @@ dialog label>*{color:var(--ink);font-weight:400}
     const g = { 'In der Nähe': [], 'In Deutschland': [], 'Im Ausland': [], 'Ort fehlt': [], 'Pausiert': [] };
     for (const p of people) g[p.paused ? 'Pausiert' : near(p) ? 'In der Nähe' : isDE(p) ? 'In Deutschland' : p.country ? 'Im Ausland' : 'Ort fehlt'].push(p);
     $('list').innerHTML = Object.entries(g).filter(([, v]) => v.length).map(([k, v]) => `<div class="grp">${k}</div>` + v.map((p) =>
-      `<button type="button" class="person" data-open="${p.id}"><span class="ava" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>`).join('')).join('')
+      `<button type="button" class="person" data-open="${p.id}"><span class="ava" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([bdIn(p) != null && bdIn(p) <= 14 ? '🎂 ' + bdText(bdIn(p)) : '', p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>`).join('')).join('')
       + (people.length > 20 ? '<p class="muted" style="margin-top:10px">Über 20 Leute: Bei einer Person pro Woche kommen nicht mehr alle im gewünschten Rhythmus dran.</p>' : '');
   }
 
@@ -279,6 +292,7 @@ dialog label>*{color:var(--ink);font-weight:400}
       ${hist.length ? `<ul class="hist">${hist.map((h) => `<li><span>${esc(h.on_date.split('-').reverse().join('.'))} · ${KIND[h.kind]}${h.note ? `<br><span class="muted">${esc(h.note)}</span>` : ''}</span><button type="button" class="link quiet" data-dh="${h.id}">Entfernen</button></li>`).join('')}</ul>` : ''}
       <label>Name<input class="in" id="d_name" required maxlength="120" value="${esc(p.name)}"></label>
       <div class="two"><label>Ort<input class="in" id="d_city" value="${esc(p.city)}"></label><label>Land<input class="in" id="d_country" value="${esc(p.country)}"></label></div>
+      <div class="two"><label>Geburtstag<input class="in" id="d_bd" value="${esc(bdShow(p.birthday))}" placeholder="14.03. oder 14.03.1985"></label><label>Handy<input class="in" id="d_ph" type="tel" value="${p.phone ? '+' + esc(p.phone) : ''}" placeholder="+49 …"></label></div>
       <label>Stichwort<input class="in" id="d_note" value="${esc(p.note)}" placeholder="Woher kennt ihr euch, was ist gerade los?"></label>
       <label>Vorhaben<input class="in" id="d_plan" value="${esc(p.plan)}" placeholder="z. B. im Sommer besuchen"></label>
       <label>Wie oft?<select id="d_r">${opts.map(([d, n]) => `<option value="${d}"${d === p.rhythm_days ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -293,6 +307,10 @@ dialog label>*{color:var(--ink);font-weight:400}
     d.querySelector('form').onsubmit = async (ev) => {
       ev.preventDefault(); const v = (x) => $(x).value.trim() || null; if (!v('d_name')) return;
       const rec = { name: v('d_name'), city: v('d_city'), country: v('d_country'), note: v('d_note'), plan: v('d_plan'), rhythm_days: +$('d_r').value };
+      for (const [f, k, parse, msg] of [['d_bd', 'birthday', bdParse, 'Bitte als 14.03. oder 14.03.1985 eingeben.'], ['d_ph', 'phone', phoneNorm, 'Bitte mit Ländervorwahl eingeben, z. B. +49 …']]) {
+        const el = $(f); el.oninput = () => el.setCustomValidity(''); rec[k] = el.value.trim() ? parse(el.value) : null;
+        if (el.value.trim() && !rec[k]) { el.setCustomValidity(msg); el.reportValidity(); return; }
+      }
       $('d_save').disabled = true;
       try {
         if (rec.city !== p.city || rec.country !== p.country) {
