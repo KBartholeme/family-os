@@ -62,6 +62,11 @@ textarea{resize:vertical;min-height:104px;line-height:1.5}
 .person{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:12px 0;cursor:pointer}
 .grp+.person{border-top:0}
 .ava{flex:none;width:42px;height:42px;border-radius:99px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#0e0e10;background:var(--pin)}
+.ava.fam,.pin.fam{border-radius:11px}
+.key i.fam{border-radius:4px}
+.seg{display:inline-flex;background:var(--soft);border-radius:99px;padding:4px;gap:2px}
+.seg button{border:0;background:none;border-radius:99px;padding:8px 16px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .person .n{font-weight:700;display:block}
 .person .m{font-size:14px;color:var(--muted);display:block;overflow-wrap:anywhere}
 .person .t{min-width:0;flex:1}
@@ -115,17 +120,19 @@ dialog label>*{color:var(--ink);font-weight:400}
   <section class="card" id="mapcard" aria-labelledby="mTitle">
     <div class="row"><h2 id="mTitle">Wer wohnt wo?</h2><span class="btns"><button type="button" class="link" data-view="home">Mannheim</button><button type="button" class="link" data-view="all">Alle</button></span></div>
     <div id="map"></div>
-    <div class="key"><span><i style="background:#dbfb5f"></i>kürzlich Kontakt</span><span><i style="background:#f1f6d5"></i>etwas her</span><span><i style="background:#fff"></i>länger her</span></div>
+    <div class="key"><span><i style="background:#dbfb5f"></i>kürzlich Kontakt</span><span><i style="background:#f1f6d5"></i>etwas her</span><span><i style="background:#fff"></i>länger her</span><span><i class="fam" style="background:transparent;border-color:currentColor"></i>eckig: Familie</span></div>
     <p class="muted" id="nomap" hidden></p>
   </section>
 
   <section class="card" id="listcard" aria-labelledby="pTitle">
     <div class="row"><h2 id="pTitle">Deine Leute</h2><span class="muted" id="pcount"></span></div>
+    <div><div class="seg" role="group" aria-label="Wen anzeigen" id="filter"><button type="button" data-filter="">Alle</button><button type="button" data-filter="friend">Freunde</button><button type="button" data-filter="family">Familie</button></div></div>
     <div id="list"></div>
   </section>
 
   <section class="card" id="addcard" aria-labelledby="aTitle">
     <h2 id="aTitle">Jemanden dazunehmen</h2>
+    <div><div class="seg" role="group" aria-label="Freunde oder Familie" id="addgrp"><button type="button" data-addgrp="friend">Freunde</button><button type="button" data-addgrp="family">Familie</button></div></div>
     <div class="q"><span id="ask"></span><button type="button" class="link" id="asknext">Andere Frage</button></div>
     <textarea id="add" aria-label="Neue Leute, eine Person pro Zeile" placeholder="Name, Ort, Stichwort&#10;Jonas, Hamburg, alter Studienfreund"></textarea>
     <div class="row"><span class="muted">Eine Person pro Zeile. Nur der Name ist Pflicht.</span><button type="button" class="btn" id="addbtn" disabled>Dazunehmen</button></div>
@@ -153,6 +160,10 @@ dialog label>*{color:var(--ink);font-weight:400}
   const KIND = { message: 'geschrieben', call: 'telefoniert', met: 'getroffen' };
   const RHYTHM = [[30, 'jeden Monat'], [60, 'alle 2 Monate'], [90, 'alle 3 Monate'], [120, 'alle 4 Monate'], [180, 'alle 6 Monate'], [365, 'einmal im Jahr']];
   const ASK = ['Wen in Mannheim und Umgebung siehst du zu selten?', 'Wer wohnt woanders in Deutschland und fehlt dir?', 'Wer lebt im Ausland?', 'Bei wem sagt ihr seit Jahren „wir müssen uns mal wieder sehen“?', 'Wer war dir früher sehr nah?', 'Über wessen Nachricht würdest du dich heute richtig freuen?'];
+  const ASKF = ['Mit wem aus der Familie sprichst du zu selten?', 'Wer aus der Verwandtschaft wohnt weiter weg?', 'Wer würde sich über einen Anruf richtig freuen?', 'Wen siehst du nur auf Familienfeiern?'];
+  const isFam = (p) => p.grp === 'family';
+  let filter = '', addGrp = 'friend';
+  const shown = () => people.filter((p) => !filter || p.grp === filter);
   let sb, user, people = [], week = null, map, layer, fitted = false, ask = 0, toastTimer;
 
   const first = (p) => p.name.trim().split(/\s+/)[0];
@@ -189,7 +200,7 @@ dialog label>*{color:var(--ink);font-weight:400}
     if (week.status !== 'open') {
       el.innerHTML = `<h2>${week.status === 'done' ? `${esc(first(p))} ist abgehakt ✓` : `${esc(first(p))} kommt später wieder`}</h2><p class="muted">Mehr muss diese Woche nicht sein.</p><div><button type="button" class="ghost" data-new>Noch jemand</button></div>`; return;
     }
-    el.innerHTML = `<div><p class="muted">Diese Woche</p><p class="who">${esc(p.name)}</p><p class="muted">${esc([place(p), 'zuletzt: ' + ago(p.last_contact)].filter(Boolean).join(' · '))}</p></div>
+    el.innerHTML = `<div><p class="muted">Diese Woche${isFam(p) ? ' aus der Familie' : ''}</p><p class="who">${esc(p.name)}</p><p class="muted">${esc([place(p), 'zuletzt: ' + ago(p.last_contact)].filter(Boolean).join(' · '))}</p></div>
       ${p.plan ? `<p class="plan"><b>Vorhaben:</b> ${esc(p.plan)}</p>` : ''}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}
       <textarea id="msg" aria-label="Nachricht">${esc(week.message || fallbackText(p))}</textarea>
       <div class="btns"><a class="btn" id="wa" target="_blank" rel="noopener noreferrer">In WhatsApp öffnen</a></div>
@@ -235,7 +246,7 @@ dialog label>*{color:var(--ink);font-weight:400}
     if (!map) return;
     layer.clearLayers();
     const groups = [];
-    for (const p of people.filter((x) => x.lat != null)) {
+    for (const p of shown().filter((x) => x.lat != null)) {
       const pt = map.project([p.lat, p.lng]);
       const g = groups.find((x) => x.pt.distanceTo(pt) < 34);
       if (g) g.ps.push(p); else groups.push({ pt, ps: [p] });
@@ -244,18 +255,18 @@ dialog label>*{color:var(--ink);font-weight:400}
       const n = g.ps.length, lat = g.ps.reduce((a, p) => a + p.lat, 0) / n, lng = g.ps.reduce((a, p) => a + p.lng, 0) / n;
       const size = n > 1 ? 42 : 36, names = g.ps.map((p) => p.name).join(', ');
       const best = g.ps.find((p) => color(p) === '#dbfb5f') || g.ps.find((p) => color(p) === '#f1f6d5') || g.ps[0];
-      const m = L.marker([lat, lng], { title: names, alt: names, icon: L.divIcon({ className: 'pin', html: esc(n > 1 ? String(n) : initials(g.ps[0].name)), iconSize: [size, size] }) }).addTo(layer);
+      const m = L.marker([lat, lng], { title: names, alt: names, icon: L.divIcon({ className: g.ps.every(isFam) ? 'pin fam' : 'pin', html: esc(n > 1 ? String(n) : initials(g.ps[0].name)), iconSize: [size, size] }) }).addTo(layer);
       m.getElement().style.setProperty('--pin', color(best));
       const spread = g.ps.some((p) => km(p, g.ps[0]) > 3);
       if (spread && map.getZoom() < 12) m.on('click', () => map.fitBounds(g.ps.map((p) => [p.lat, p.lng]), { padding: [50, 50], maxZoom: 12 }));
       else m.bindPopup(`<b>${esc(place(g.ps[0]))}</b>` + g.ps.map((p) => `<button type="button" class="link" data-open="${p.id}">${esc(p.name)} · ${esc(ago(p.last_contact))}</button>`).join(''));
     }
-    const missing = people.filter((p) => p.lat == null);
+    const missing = shown().filter((p) => p.lat == null);
     $('nomap').hidden = !missing.length;
     $('nomap').textContent = missing.length ? `Noch ohne Ort auf der Karte: ${missing.map((p) => p.name).join(', ')}` : '';
   }
   function fitAll() {
-    const ps = people.filter((p) => p.lat != null); if (!map || !ps.length) return;
+    const ps = shown().filter((p) => p.lat != null); if (!map || !ps.length) return;
     map.fitBounds(ps.map((p) => [p.lat, p.lng]), { padding: [46, 46], maxZoom: 9 });
   }
   // Nur der Ort geht an OpenStreetMap, nie ein Name
@@ -273,13 +284,15 @@ dialog label>*{color:var(--ink);font-weight:400}
 
   // ------------------------------------------------ Liste
   function renderList() {
-    $('pcount').textContent = people.length ? String(people.length) : '';
-    if (!people.length) { $('list').innerHTML = '<p class="muted">Noch niemand da.</p>'; return; }
+    const all = shown();
+    document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === filter));
+    $('pcount').textContent = all.length ? String(all.length) : '';
+    if (!all.length) { $('list').innerHTML = `<p class="muted">${filter === 'family' ? 'Noch niemand aus der Familie da.' : 'Noch niemand da.'}</p>`; return; }
     const g = { 'In der Nähe': [], 'In Deutschland': [], 'Im Ausland': [], 'Ort fehlt': [], 'Pausiert': [] };
-    for (const p of people) g[p.paused ? 'Pausiert' : near(p) ? 'In der Nähe' : isDE(p) ? 'In Deutschland' : p.country ? 'Im Ausland' : 'Ort fehlt'].push(p);
+    for (const p of all) g[p.paused ? 'Pausiert' : near(p) ? 'In der Nähe' : isDE(p) ? 'In Deutschland' : p.country ? 'Im Ausland' : 'Ort fehlt'].push(p);
     $('list').innerHTML = Object.entries(g).filter(([, v]) => v.length).map(([k, v]) => `<div class="grp">${k}</div>` + v.map((p) =>
-      `<button type="button" class="person" data-open="${p.id}"><span class="ava" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>`).join('')).join('')
-      + (people.length > 20 ? '<p class="muted" style="margin-top:10px">Über 20 Leute: Bei einer Person pro Woche kommen nicht mehr alle im gewünschten Rhythmus dran.</p>' : '');
+      `<button type="button" class="person" data-open="${p.id}"><span class="ava${isFam(p) ? ' fam' : ''}" style="--pin:${color(p)};border:1.5px solid #0e0e10">${esc(initials(p.name))}</span><span class="t"><span class="n">${esc(p.name)}</span><span class="m">${esc([p.city || p.country, p.plan || p.note].filter(Boolean).join(' · '))}</span></span><span class="m">${esc(p.last_contact ? ago(p.last_contact) : '')}</span></button>`).join('')).join('')
+      + (people.length > 20 && !filter ? '<p class="muted" style="margin-top:10px">Über 20 Leute: Bei einer Person pro Woche kommen nicht mehr alle im gewünschten Rhythmus dran.</p>' : '');
   }
 
   // ------------------------------------------------ Person
@@ -295,6 +308,7 @@ dialog label>*{color:var(--ink);font-weight:400}
       <div class="two"><label>Ort<input class="in" id="d_city" value="${esc(p.city)}"></label><label>Land<input class="in" id="d_country" value="${esc(p.country)}"></label></div>
       <label>Stichwort<input class="in" id="d_note" value="${esc(p.note)}" placeholder="Woher kennt ihr euch, was ist gerade los?"></label>
       <label>Vorhaben<input class="in" id="d_plan" value="${esc(p.plan)}" placeholder="z. B. im Sommer besuchen"></label>
+      <label>Gruppe<select id="d_g"><option value="friend">Freunde</option><option value="family"${isFam(p) ? ' selected' : ''}>Familie</option></select></label>
       <label>Wie oft?<select id="d_r">${opts.map(([d, n]) => `<option value="${d}"${d === p.rhythm_days ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <div class="row"><button type="submit" class="btn" id="d_save">Speichern</button><span class="btns" style="gap:16px"><button type="button" class="link quiet" data-pause>${p.paused ? 'Wieder vorschlagen' : 'Pausieren'}</button><button type="button" class="link quiet" data-del>Löschen</button></span></div></form>`;
     const d = $('dlg'); d.onclick = async (ev) => {
@@ -306,7 +320,7 @@ dialog label>*{color:var(--ink);font-weight:400}
     };
     d.querySelector('form').onsubmit = async (ev) => {
       ev.preventDefault(); const v = (x) => $(x).value.trim() || null; if (!v('d_name')) return;
-      const rec = { name: v('d_name'), city: v('d_city'), country: v('d_country'), note: v('d_note'), plan: v('d_plan'), rhythm_days: +$('d_r').value };
+      const rec = { name: v('d_name'), city: v('d_city'), country: v('d_country'), note: v('d_note'), plan: v('d_plan'), rhythm_days: +$('d_r').value, grp: $('d_g').value };
       $('d_save').disabled = true;
       try {
         if (rec.city !== p.city || rec.country !== p.country) {
@@ -328,7 +342,7 @@ dialog label>*{color:var(--ink);font-weight:400}
       const [name, where, ...rest] = line.split(',').map((x) => x.trim());
       $('addstatus').textContent = `${name} wird eingetragen …`;
       const g = where ? await geocode(where) : null; if (where && !g) noplace.push(name);
-      const rec = { name, city: g ? g.city : where || null, country: g ? g.country : null, lat: g ? g.lat : null, lng: g ? g.lng : null, note: rest.join(', ') || null };
+      const rec = { name, city: g ? g.city : where || null, country: g ? g.country : null, lat: g ? g.lat : null, lng: g ? g.lng : null, note: rest.join(', ') || null, grp: addGrp };
       rec.rhythm_days = near(rec) ? 60 : 90;
       const { error } = await sb.from('sc_people').insert(rec); if (error) failed.push(line); else ok++;
     }
@@ -336,7 +350,12 @@ dialog label>*{color:var(--ink);font-weight:400}
     $('addstatus').textContent = [ok ? `${ok} ${ok === 1 ? 'Person' : 'Leute'} dabei ✓` : '', noplace.length ? `Ort nicht gefunden bei: ${noplace.join(', ')}.` : '', failed.length ? 'Die übrigen Zeilen haben nicht geklappt, bitte nochmal versuchen.' : ''].filter(Boolean).join(' ');
     fitted = false; await load();
   }
-  const nextAsk = () => { $('ask').textContent = ASK[ask++ % ASK.length]; };
+  const nextAsk = () => { const q = addGrp === 'family' ? ASKF : ASK; $('ask').textContent = q[ask++ % q.length]; };
+  function setAddGrp(g) {
+    addGrp = g; ask = 0; nextAsk();
+    document.querySelectorAll('[data-addgrp]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.addgrp === g));
+    $('add').placeholder = 'Name, Ort, Stichwort\n' + (g === 'family' ? 'Tante Maria, Jena, Schwester von Papa' : 'Jonas, Hamburg, alter Studienfreund');
+  }
 
   async function load() {
     people = await db(sb.from('sc_people').select('*').order('name'));
@@ -362,7 +381,9 @@ dialog label>*{color:var(--ink);font-weight:400}
   });
   $('add').addEventListener('input', () => { $('addbtn').disabled = !$('add').value.trim(); });
   $('addbtn').addEventListener('click', add);
-  $('asknext').addEventListener('click', nextAsk); nextAsk();
+  $('asknext').addEventListener('click', nextAsk); setAddGrp('friend');
+  $('addgrp').addEventListener('click', (e) => { const b = e.target.closest('[data-addgrp]'); if (b) setAddGrp(b.dataset.addgrp); });
+  $('filter').addEventListener('click', (e) => { const b = e.target.closest('[data-filter]'); if (b) { filter = b.dataset.filter; renderList(); renderPins(); fitAll(); } });
 
   // Knöpfe aus der Wochenmail: /freunde/#erledigt=<id>, #spaeter=<id>
   async function fromMail() {
@@ -394,7 +415,7 @@ dialog label>*{color:var(--ink);font-weight:400}
     $('login').hidden = true; $('wrap').hidden = false;
     const out = document.createElement('a'); out.href = '#'; out.textContent = 'Abmelden';
     out.addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
-    $('foot').append(`Angemeldet als ${user.email} · Nur du siehst deine Freunde · `, out);
+    $('foot').append(`Angemeldet als ${user.email} · Nur du siehst das hier · `, out);
     await load(); await fromMail();
   }
   const script = (src, integrity) => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; if (integrity) { s.integrity = integrity; s.crossOrigin = 'anonymous'; } s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
