@@ -166,7 +166,7 @@ dialog label>*{color:var(--ink);font-weight:400}
   const shown = () => people.filter((p) => !filter || p.grp === filter);
   let sb, user, people = [], week = null, map, layer, fitted = false, ask = 0, toastTimer;
 
-  const first = (p) => p.name.trim().split(/\s+/)[0];
+  const first = (p) => { const w = p.name.trim().split(/\s+/); return w.slice(0, /^(tante|onkel|oma|opa|omi|opi|cousin|cousine|tia|tio|vovó|vovô|avó|avô|dr\.?)$/i.test(w[0]) ? 2 : 1).join(' '); }; // „Tante Maria“ statt „Tante“
   const initials = (n) => n.trim().split(/\s+/).slice(0, 2).map((x) => [...x][0]).join('').toUpperCase();
   const place = (p) => [p.city, p.country].filter(Boolean).join(', ');
   function ago(s) {
